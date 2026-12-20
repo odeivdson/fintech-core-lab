@@ -67,7 +67,9 @@ Distributed financial systems fail in silent and costly ways: networks partition
 | [`docs/05-tech-debt/`](docs/05-tech-debt/) | Conscious technical debt ledger (`TD-XXX`) |
 | [`docs/06-reports/bluf/`](docs/06-reports/bluf/) | Executive reports in BLUF (*Bottom Line Up Front*) format |
 | [`docs/06-reports/star/`](docs/06-reports/star/) | Engineering impact narratives in STAR format |
+| [`docs/07-runbooks/`](docs/07-runbooks/) | Operational runbooks (DLQ redrive, drift investigation, kill-switch) |
 | [`docs/templates/`](docs/templates/) | Reusable templates for ADRs, trade-offs, tech debt, BLUF, and STAR |
+| [`contracts/`](contracts/) | Machine-readable starter contracts (`OpenAPI 3.1` & `AsyncAPI 3.0`) |
 
 ---
 

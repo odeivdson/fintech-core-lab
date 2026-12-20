@@ -1,0 +1,174 @@
+openapi: 3.1.0
+info:
+  title: fintech-core-lab — BFF Edge API
+  version: 0.1.0
+  description: Starter contract for client-app and backoffice-web communication via bff-api (RFC 9457 errors, Idempotency-Key required on mutations).
+servers:
+  - url: http://localhost:5000/api/v1
+    description: Local lab placeholder
+paths:
+  /transfers:
+    post:
+      summary: Submit a simulated financial transfer
+      operationId: createTransfer
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 8
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTransferRequest'
+      responses:
+        '200':
+          description: Original finalized response returned for idempotent replay
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransferResponse'
+        '202':
+          description: Transfer accepted or pending reconciliation (UNKNOWN_PENDING_RECONCILIATION)
+          headers:
+            Location:
+              schema:
+                type: string
+            Retry-After:
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransferResponse'
+        '409':
+          description: Idempotency request in progress or concurrency conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Idempotency payload mismatch or insufficient funds
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /transfers/{transferId}:
+    get:
+      summary: Get transfer status by ID
+      operationId: getTransferById
+      parameters:
+        - name: transferId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Current transfer state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransferResponse'
+        '404':
+          description: Transfer not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /accounts/{accountId}/balance:
+    get:
+      summary: Get account available balance (derived projection)
+      operationId: getAccountBalance
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Current derived balance in integer minor units
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountBalanceResponse'
+components:
+  schemas:
+    CreateTransferRequest:
+      type: object
+      required: [sourceAccountId, destinationAccountId, amountMinorUnits, currency]
+      properties:
+        sourceAccountId:
+          type: string
+        destinationAccountId:
+          type: string
+        amountMinorUnits:
+          type: integer
+          format: int64
+          minimum: 1
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+    TransferResponse:
+      type: object
+      required: [transferId, status, correlationId]
+      properties:
+        transferId:
+          type: string
+        status:
+          type: string
+          enum:
+            - INITIATED
+            - RESERVED
+            - SUBMITTED
+            - SETTLED
+            - FAILED
+            - REVERSED
+            - UNKNOWN_PENDING_RECONCILIATION
+        correlationId:
+          type: string
+        updatedAtUtc:
+          type: string
+          format: date-time
+    AccountBalanceResponse:
+      type: object
+      required: [accountId, availableMinorUnits, currency, asOfUtc]
+      properties:
+        accountId:
+          type: string
+        availableMinorUnits:
+          type: integer
+          format: int64
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+        asOfUtc:
+          type: string
+          format: date-time
+    ProblemDetails:
+      type: object
+      required: [type, title, status, correlationId, errorCode]
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        correlationId:
+          type: string
+        errorCode:
+          type: string

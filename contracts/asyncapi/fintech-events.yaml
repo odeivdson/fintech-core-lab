@@ -1,0 +1,70 @@
+asyncapi: 3.0.0
+info:
+  title: fintech-core-lab — Kafka Domain Events
+  version: 0.1.0
+  description: Starter AsyncAPI contract aligned with docs/02-modeling/data-contracts.md and event-catalog.md (zero raw PII — INV-10).
+channels:
+  transferEvents:
+    address: transfer.events
+    messages:
+      transferEvent:
+        $ref: '#/components/messages/DomainEventEnvelope'
+  ledgerEvents:
+    address: ledger.events
+    messages:
+      ledgerEvent:
+        $ref: '#/components/messages/DomainEventEnvelope'
+  configEvents:
+    address: config.events
+    messages:
+      configEvent:
+        $ref: '#/components/messages/DomainEventEnvelope'
+  authAuditEvents:
+    address: auth.audit.events
+    messages:
+      authAuditEvent:
+        $ref: '#/components/messages/DomainEventEnvelope'
+components:
+  messages:
+    DomainEventEnvelope:
+      contentType: application/json
+      payload:
+        type: object
+        required:
+          - eventId
+          - eventType
+          - schemaVersion
+          - occurredAtUtc
+          - correlationId
+          - causationId
+          - idempotencyKey
+          - source
+          - payload
+        properties:
+          eventId:
+            type: string
+          eventType:
+            type: string
+          schemaVersion:
+            type: string
+            pattern: '^[0-9]+\.[0-9]+$'
+          occurredAtUtc:
+            type: string
+            format: date-time
+          correlationId:
+            type: string
+          causationId:
+            type: string
+          idempotencyKey:
+            type: string
+          source:
+            type: string
+            enum:
+              - payment-orchestrator
+              - ledger-api
+              - reconciliation-worker
+              - config-api
+              - auth-api
+          payload:
+            type: object
+            additionalProperties: true
