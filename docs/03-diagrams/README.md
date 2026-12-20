@@ -1,0 +1,170 @@
+# Architecture Diagrams
+
+All diagrams are maintained as standalone Mermaid source files (`.mmd`) in this folder and embedded below for direct rendering in GitHub and Markdown previews.
+
+- [c4-context.mmd](c4-context.mmd)
+- [c4-container.mmd](c4-container.mmd)
+- [sequence-timeout-retry.mmd](sequence-timeout-retry.mmd)
+
+---
+
+## 1. C4 System Context
+
+```mermaid
+C4Context
+    title System Context — fintech-core-lab
+
+    Person(customer, "Customer / Simulator", "Submits transfers and tracks status via client-app (or NBomber load client).")
+    Person(operator, "Business Operator / Auditor", "Configures business parameters via backoffice-web and investigates drift/DLQ/logs in Kibana.")
+
+    System(fintechCore, "fintech-core-lab", "Distributed financial lab platform featuring client-app, backoffice-web, BFF, centralized auth, config API, immutable double-entry ledger, asynchronous reconciliation, observability, and local AWS emulation.")
+
+    System_Ext(externalProvider, "External Provider (Simulated)", "Simulates external settlement with variable latency, timeouts, 5xx errors, and drift injection.")
+
+    Rel(customer, fintechCore, "Authenticates and submits transfers with Idempotency-Key", "HTTPS / JSON")
+    Rel(operator, fintechCore, "Manages parameters, reviews drift/DLQ, and queries structured logs", "HTTPS / HTTP")
+    Rel(fintechCore, externalProvider, "Submits settlement and queries status/statement", "HTTP/JSON")
+```
+
+---
+
+## 2. C4 Container Diagram
+
+```mermaid
+C4Container
+    title Container Diagram — fintech-core-lab
+
+    Person(client, "Customer / NBomber", "Submits transfers and tracks status via client-app or load client.")
+    Person(operator, "Business Operator", "Configures parameters and monitors drift/DLQ via backoffice-web.")
+
+    System_Boundary(lab, "fintech-core-lab") {
+        Container(clientApp, "client-app", "Web App (TBD)", "Simple, friendly customer dashboard for transfers and balances.")
+        Container(backoffice, "backoffice-web", "Web App (TBD)", "Operator console for business parameters, reconciliation, and drift/DLQ monitoring.")
+
+        Container(bff, "bff-api", ".NET 10 Web API", "Backend-for-Frontend aggregating internal services and enforcing edge token validation.")
+        Container(auth, "auth-api", ".NET 10 Web API", "Centralized auth issuing JWT tokens for users, operators, and M2M service accounts.")
+        Container(config, "config-api", ".NET 10 Web API", "Versioned business parameters (limits, fees, feature flags, retry budgets, reconciliation windows).")
+
+        Container(orchestrator, "payment-orchestrator", ".NET 10 Web API / Worker", "Orchestrates transfer lifecycle, idempotency, Outbox relay, retries, and ambiguous states.")
+        Container(ledger, "ledger-api", ".NET 10 Web API", "Guardian of the immutable append-only double-entry ledger and compensating reversals.")
+        Container(reconciler, "reconciliation-worker", ".NET 10 Worker + Read API", "Reconciles pending transfers, detects drift, and exposes read-only reconciliation views for bff-api.")
+
+        ContainerDb(mongo, "MongoDB (Logical DB-per-Service)", "ledger_db · payments_db · auth_db · config_db · reconciliation_db", "Isolated logical databases per service on a shared local MongoDB instance (ADR-0003).")
+        ContainerDb(redis, "Redis", "Cache / Locks", "Fast Idempotency Key lookup, config cache, and token revocation cache.")
+        ContainerQueue(kafka, "Apache Kafka (KRaft)", "Event Streaming + DLQ", "Domain event backbone and dead-letter topics (ADR-0002).")
+        Container(localstack, "AWS LocalStack", "S3 · Secrets · SNS/SQS", "Report archiving (S3), dev secrets, and outbound edge notifications (ADR-0002).")
+        Container(kibana, "Elasticsearch + Kibana", "Observability Stack", "Centralized structured log indexing and dashboards (profile: observability).")
+    }
+
+    System_Ext(provider, "External Provider (Simulated)", "Stub/mock service supporting latency, timeout, 5xx, and drift injection.")
+
+    Rel(client, clientApp, "Uses", "HTTPS")
+    Rel(operator, backoffice, "Configures & monitors", "HTTPS")
+    Rel(operator, kibana, "Queries structured logs & dashboards", "HTTP")
+
+    Rel(clientApp, auth, "Authenticates (user account)", "HTTP/JSON")
+    Rel(backoffice, auth, "Authenticates (operator account)", "HTTP/JSON")
+    Rel(clientApp, bff, "Calls customer endpoints (Idempotency-Key)", "HTTP/JSON")
+    Rel(backoffice, bff, "Calls operator endpoints", "HTTP/JSON")
+
+    Rel(bff, auth, "Validates user/operator tokens & obtains M2M token", "HTTP/JSON")
+    Rel(bff, orchestrator, "POST /transfers & status", "HTTP/JSON")
+    Rel(bff, ledger, "Reads statements & balances", "HTTP/JSON")
+    Rel(bff, config, "Reads/updates parameters", "HTTP/JSON")
+    Rel(bff, reconciler, "Reads reconciliation & drift views (Read API)", "HTTP/JSON")
+
+    Rel(orchestrator, auth, "Obtains/validates M2M service-account token", "HTTP/JSON")
+    Rel(orchestrator, redis, "Checks/reserves fast key", "RESP")
+    Rel(orchestrator, mongo, "Persists transfer state & Outbox (payments_db)", "Mongo Driver")
+    Rel(orchestrator, ledger, "Posts entry / compensation", "HTTP/JSON")
+    Rel(orchestrator, config, "Reads limits & retry budgets", "HTTP/JSON")
+    Rel(orchestrator, provider, "Submits external settlement", "HTTP/JSON")
+    Rel(orchestrator, kafka, "Publishes events via Outbox & routes failures to DLQ", "Kafka Protocol")
+    Rel(orchestrator, localstack, "Reads secrets & emits edge notifications", "AWS SDK (Secrets/SNS/SQS)")
+
+    Rel(ledger, mongo, "Appends Journal Entry & Outbox (ledger_db)", "Mongo Driver")
+    Rel(ledger, kafka, "Publishes ledger.journal_entry.posted", "Kafka Protocol")
+
+    Rel(reconciler, auth, "Obtains M2M service-account token", "HTTP/JSON")
+    Rel(reconciler, config, "Reads reconciliation window & drift thresholds", "HTTP/JSON")
+    Rel(reconciler, kafka, "Consumes pending / settlement events", "Kafka Protocol")
+    Rel(reconciler, provider, "Queries simulated status / statement", "HTTP/JSON")
+    Rel(reconciler, ledger, "Queries entries and triggers compensation if needed", "HTTP/JSON")
+    Rel(reconciler, mongo, "Records reconciliation result & drift (reconciliation_db)", "Mongo Driver")
+    Rel(reconciler, localstack, "Archives reconciliation reports", "AWS SDK (S3)")
+
+    Rel(config, mongo, "Persists versioned parameters (config_db)", "Mongo Driver")
+    Rel(config, redis, "Caches active config", "RESP")
+    Rel(config, kafka, "Publishes config.parameter.updated", "Kafka Protocol")
+
+    Rel(auth, mongo, "Stores principals & clients (auth_db)", "Mongo Driver")
+    Rel(auth, redis, "Tracks revoked sessions/tokens", "RESP")
+
+    Rel(orchestrator, kibana, "Ships structured JSON logs (no PII)", "HTTP / Log Shipper")
+    Rel(ledger, kibana, "Ships structured JSON logs (no PII)", "HTTP / Log Shipper")
+    Rel(reconciler, kibana, "Ships structured JSON logs (no PII)", "HTTP / Log Shipper")
+    Rel(bff, kibana, "Ships structured JSON logs (no PII)", "HTTP / Log Shipper")
+    Rel(config, kibana, "Ships structured JSON logs (no PII)", "HTTP / Log Shipper")
+    Rel(auth, kibana, "Ships structured JSON logs (no PII)", "HTTP / Log Shipper")
+```
+
+---
+
+## 3. Sequence Diagram — `timeout + retry` & Async Reconciliation
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor C as Client (client-app)
+    participant B as bff-api
+    participant O as payment-orchestrator
+    participant I as Idempotency Store (Redis/Mongo)
+    participant L as ledger-api
+    participant P as External Provider (Simulated)
+    participant R as reconciliation-worker
+
+    rect rgb(255, 235, 235)
+        Note over C,P: Scenario A — WITHOUT Idempotency Key (Double Debit Risk)
+        C->>B: POST /transfers (amount 100)
+        B->>O: POST /transfers (amount 100)
+        O->>L: Debit source account (100)
+        L-->>O: 201 Created (entry-1)
+        O->>P: Submit settlement
+        P--xO: Network timeout (but provider settled!)
+        C->>B: Retry POST /transfers (amount 100)
+        B->>O: Retry POST /transfers (amount 100)
+        O->>L: Debit source account AGAIN (100)
+        L-->>O: 201 Created (entry-2 - DOUBLE DEBIT!)
+    end
+
+    rect rgb(232, 245, 233)
+        Note over C,R: Scenario B — WITH Idempotency Key + Async Reconciliation (Retry-Safe)
+        C->>B: POST /transfers (Idempotency-Key: K1, amount 100)
+        B->>O: Forward transfer + Idempotency-Key: K1
+        O->>I: Reserve K1 (payload hash)
+        I-->>O: OK (new operation)
+        O->>L: Append Journal Entry (idempotencyKey: K1)
+        L-->>O: 201 Created (entry-1)
+        O->>P: Submit settlement (K1)
+        P--xO: Network timeout
+        O->>O: Transition state to UNKNOWN_PENDING_RECONCILIATION
+        C->>B: Retry POST /transfers (Idempotency-Key: K1, amount 100)
+        B->>O: Forward retry + Idempotency-Key: K1
+        O->>I: Lookup K1
+        I-->>O: K1 already exists (same payload)
+        O-->>B: 202 Accepted (existing transfer / no duplicate debit)
+        B-->>C: 202 Accepted (pending reconciliation status)
+
+        Note over R,L: Asynchronous Resolution (reconciliation-worker)
+        R->>P: Query status for transfer / K1
+        alt Provider settled
+            P-->>R: SETTLED
+            R->>O: Mark transfer SETTLED (no duplicate debit)
+        else Provider confirms NOT executed
+            P-->>R: NOT_FOUND / REJECTED
+            R->>L: Append compensating reversal referencing entry-1
+            L-->>R: 201 Created (reversal-entry-1)
+            R->>O: Mark transfer FAILED -> REVERSED
+        end
+    end
+```

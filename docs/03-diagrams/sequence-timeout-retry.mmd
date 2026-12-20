@@ -1,26 +1,31 @@
 sequenceDiagram
     autonumber
-    actor C as Client
+    actor C as Client (client-app)
+    participant B as bff-api
     participant O as payment-orchestrator
     participant I as Idempotency Store (Redis/Mongo)
     participant L as ledger-api
     participant P as External Provider (Simulated)
+    participant R as reconciliation-worker
 
     rect rgb(255, 235, 235)
         Note over C,P: Scenario A — WITHOUT Idempotency Key (Double Debit Risk)
-        C->>O: POST /transfers (amount 100)
+        C->>B: POST /transfers (amount 100)
+        B->>O: POST /transfers (amount 100)
         O->>L: Debit source account (100)
         L-->>O: 201 Created (entry-1)
         O->>P: Submit settlement
         P--xO: Network timeout (but provider settled!)
-        C->>O: Retry POST /transfers (amount 100)
+        C->>B: Retry POST /transfers (amount 100)
+        B->>O: Retry POST /transfers (amount 100)
         O->>L: Debit source account AGAIN (100)
         L-->>O: 201 Created (entry-2 - DOUBLE DEBIT!)
     end
 
     rect rgb(232, 245, 233)
-        Note over C,P: Scenario B — WITH Idempotency Key (Retry-Safe)
-        C->>O: POST /transfers (Idempotency-Key: K1, amount 100)
+        Note over C,R: Scenario B — WITH Idempotency Key + Async Reconciliation (Retry-Safe)
+        C->>B: POST /transfers (Idempotency-Key: K1, amount 100)
+        B->>O: Forward transfer + Idempotency-Key: K1
         O->>I: Reserve K1 (payload hash)
         I-->>O: OK (new operation)
         O->>L: Append Journal Entry (idempotencyKey: K1)
@@ -28,8 +33,22 @@ sequenceDiagram
         O->>P: Submit settlement (K1)
         P--xO: Network timeout
         O->>O: Transition state to UNKNOWN_PENDING_RECONCILIATION
-        C->>O: Retry POST /transfers (Idempotency-Key: K1, amount 100)
+        C->>B: Retry POST /transfers (Idempotency-Key: K1, amount 100)
+        B->>O: Forward retry + Idempotency-Key: K1
         O->>I: Lookup K1
         I-->>O: K1 already exists (same payload)
-        O-->>C: 202 Accepted (returns existing transfer / no duplicate debit)
+        O-->>B: 202 Accepted (existing transfer / no duplicate debit)
+        B-->>C: 202 Accepted (pending reconciliation status)
+
+        Note over R,L: Asynchronous Resolution (reconciliation-worker)
+        R->>P: Query status for transfer / K1
+        alt Provider settled
+            P-->>R: SETTLED
+            R->>O: Mark transfer SETTLED (no duplicate debit)
+        else Provider confirms NOT executed
+            P-->>R: NOT_FOUND / REJECTED
+            R->>L: Append compensating reversal referencing entry-1
+            L-->>R: 201 Created (reversal-entry-1)
+            R->>O: Mark transfer FAILED -> REVERSED
+        end
     end

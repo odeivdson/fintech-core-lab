@@ -1,13 +1,13 @@
 C4Context
     title System Context — fintech-core-lab
 
-    Person(customer, "Client / Simulator", "Submits transfers and queries status (via NBomber or test client).")
-    Person(operator, "Engineer / Auditor", "Monitors reconciliation, metrics, drift, and DLQ.")
+    Person(customer, "Customer / Simulator", "Submits transfers and tracks status via client-app (or NBomber load client).")
+    Person(operator, "Business Operator / Auditor", "Configures business parameters via backoffice-web and investigates drift/DLQ/logs in Kibana.")
 
-    System(fintechCore, "fintech-core-lab", "Laboratory platform for payments, immutable double-entry ledger, and asynchronous reconciliation.")
+    System(fintechCore, "fintech-core-lab", "Distributed financial lab platform featuring client-app, backoffice-web, BFF, centralized auth, config API, immutable double-entry ledger, asynchronous reconciliation, observability, and local AWS emulation.")
 
-    System_Ext(externalProvider, "External Provider (Simulated)", "Simulates external settlement with variable latency, timeouts, and partial failures.")
+    System_Ext(externalProvider, "External Provider (Simulated)", "Simulates external settlement with variable latency, timeouts, 5xx errors, and drift injection.")
 
-    Rel(customer, fintechCore, "Sends transfer commands with Idempotency Key", "HTTP/JSON")
+    Rel(customer, fintechCore, "Authenticates and submits transfers with Idempotency-Key", "HTTPS / JSON")
+    Rel(operator, fintechCore, "Manages parameters, reviews drift/DLQ, and queries structured logs", "HTTPS / HTTP")
     Rel(fintechCore, externalProvider, "Submits settlement and queries status/statement", "HTTP/JSON")
-    Rel(operator, fintechCore, "Reviews audit trails, drift, and DLQ", "Logs / Reports")
