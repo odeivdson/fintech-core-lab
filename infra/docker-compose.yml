@@ -1,5 +1,11 @@
 # Local development infrastructure for fintech-core-lab.
 # NOTE (TD-002): Strictly for local lab use — authentication and TLS are disabled.
+#
+# Usage:
+#   Core stack (MongoDB, Redis, Kafka, LocalStack):
+#     docker compose -f infra/docker-compose.yml up -d
+#   With observability stack (Elasticsearch + Kibana):
+#     docker compose -f infra/docker-compose.yml --profile observability up -d
 
 services:
   mongodb:
@@ -61,7 +67,68 @@ services:
       retries: 5
       start_period: 25s
 
+  localstack:
+    image: localstack/localstack:4.0
+    container_name: fintech-lab-localstack
+    ports:
+      # LocalStack AWS edge gateway port (S3, SQS, SNS, Secrets Manager)
+      - "4566:4566"
+    environment:
+      SERVICES: s3,sqs,sns,secretsmanager
+      AWS_DEFAULT_REGION: us-east-1
+      PERSISTENCE: 1
+    volumes:
+      - localstack_data:/var/lib/localstack
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:4566/_localstack/health | grep -q '\"s3\"'"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.17.0
+    container_name: fintech-lab-elasticsearch
+    profiles: ["observability"]
+    ports:
+      # Default Elasticsearch HTTP API port
+      - "9200:9200"
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+    volumes:
+      - es_data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health | grep -qE '\"status\":\"(green|yellow)\"'"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.17.0
+    container_name: fintech-lab-kibana
+    profiles: ["observability"]
+    ports:
+      # Default Kibana web UI port
+      - "5601:5601"
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+      XPACK_SECURITY_ENABLED: "false"
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:5601/api/status | grep -q '\"level\":\"available\"'"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 40s
+
 volumes:
   mongo_data:
   redis_data:
   kafka_data:
+  localstack_data:
+  es_data:

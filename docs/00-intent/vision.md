@@ -42,6 +42,9 @@ The goal of **`fintech-core-lab`** is to model, incrementally implement, and val
 - End-to-end idempotency using `Idempotency Key` and versioned event contracts.
 - Resilience strategy featuring bounded `timeout`, *retry* with backoff, Circuit Breaker, and **DLQ** routing.
 - Asynchronous reconciliation against a simulated external provider with drift detection.
+- Centralized lab-grade authentication (`auth-api`) for both human accounts (clients/operators) and service accounts.
+- Business parameterization API (`config-api`), edge aggregation (`bff-api`), simple customer dashboard (`client-app`), and operator console (`backoffice-web`).
+- Structured observability with **Elasticsearch + Kibana** and local AWS emulation via **LocalStack**.
 - Automated unit, integration (**xUnit**), load, and fault-injection (**NBomber**) tests.
 - Living docs-as-code artifacts (ADRs, C4/sequence diagrams, trade-offs, tech debt, BLUF and STAR reports).
 
@@ -51,6 +54,6 @@ The goal of **`fintech-core-lab`** is to model, incrementally implement, and val
 
 - Real integrations with banks, payment rails, or production settlement providers.
 - Certified regulatory compliance (PCI-DSS, central bank licensing, production privacy operations) — only conceptual best practices apply.
-- Real identity management (corporate OAuth2/OIDC, KYC/AML, production fraud engines).
+- Real identity management (corporate OAuth2/OIDC IdP, KYC/AML, production fraud engines) — `auth-api` models the concepts strictly for the lab.
 - Multi-region operation, managed cloud high availability, or production CD pipelines.
 - Any real customer data, company names, or private credentials.

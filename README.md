@@ -48,6 +48,8 @@ Distributed financial systems fail in silent and costly ways: networks partition
 - **Storage:** MongoDB (document store / append-only ledger)
 - **Cache & Locks / Fast Idempotency:** Redis
 - **Messaging:** Apache Kafka (KRaft mode)
+- **Observability:** Elasticsearch + Kibana (`observability` profile in Docker Compose)
+- **Cloud Emulation:** AWS LocalStack (S3, SQS, SNS, Secrets Manager)
 - **Testing:** xUnit (unit/integration) and NBomber (load and chaos)
 - **Local Infrastructure:** Docker Compose (`infra/docker-compose.yml`)
 
@@ -75,13 +77,19 @@ Distributed financial systems fail in silent and costly ways: networks partition
 fintech-core-lab/
 ├── docs/                  # Docs-as-code (charter, ADRs, modeling, diagrams, reports)
 ├── src/
-│   ├── services/          # Independent services (Hexagonal Architecture)
+│   ├── apps/              # User & operator frontends
+│   │   ├── backoffice-web/
+│   │   └── client-app/
+│   ├── services/          # Independent backend services (Hexagonal Architecture)
+│   │   ├── auth-api/
+│   │   ├── bff-api/
+│   │   ├── config-api/
 │   │   ├── ledger-api/
 │   │   ├── payment-orchestrator/
 │   │   └── reconciliation-worker/
 │   └── building-blocks/   # Shared libraries (contracts, idempotency, observability)
 ├── tests/                 # Integration, load, and chaos tests (xUnit + NBomber)
-├── infra/                 # Local Docker Compose (MongoDB, Redis, Kafka KRaft)
+├── infra/                 # Local Docker Compose (MongoDB, Redis, Kafka KRaft, LocalStack, Kibana)
 └── scripts/               # Bootstrap and documentation validation scripts
 ```
 
@@ -114,5 +122,9 @@ pwsh ./scripts/init-lab.ps1
 ### Start local infrastructure (when working on services)
 
 ```bash
+# Core stack (MongoDB, Redis, Kafka KRaft, AWS LocalStack)
 docker compose -f infra/docker-compose.yml up -d
+
+# Core + observability stack (adds Elasticsearch + Kibana on http://localhost:5601)
+docker compose -f infra/docker-compose.yml --profile observability up -d
 ```

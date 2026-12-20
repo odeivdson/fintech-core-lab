@@ -1,26 +1,52 @@
 C4Container
     title Container Diagram — fintech-core-lab
 
-    Person(client, "Client / NBomber", "Generates transfer requests plus load and chaos scenarios.")
+    Person(client, "Customer / NBomber", "Submits transfers and tracks status via client-app or load client.")
+    Person(operator, "Business Operator", "Configures parameters and monitors drift/DLQ via backoffice-web.")
 
     System_Boundary(lab, "fintech-core-lab") {
+        Container(clientApp, "client-app", "Web App (TBD)", "Simple, friendly customer dashboard for transfers and balances.")
+        Container(backoffice, "backoffice-web", "Web App (TBD)", "Operator console for business parameters, reconciliation, and drift/DLQ monitoring.")
+
+        Container(bff, "bff-api", ".NET 10 Web API", "Backend-for-Frontend aggregating internal services and validating edge tokens.")
+        Container(auth, "auth-api", ".NET 10 Web API", "Centralized auth issuing tokens for users, operators, and service accounts.")
+        Container(config, "config-api", ".NET 10 Web API", "Versioned business parameters (limits, fees, feature flags, retry budgets).")
+
         Container(orchestrator, "payment-orchestrator", ".NET 10 Web API / Worker", "Orchestrates transfer lifecycle, idempotency, retries, and ambiguous states.")
         Container(ledger, "ledger-api", ".NET 10 Web API", "Guardian of the immutable append-only double-entry ledger and compensating reversals.")
         Container(reconciler, "reconciliation-worker", ".NET 10 Worker", "Reconciles pending transfers and detects drift between ledger and external provider.")
 
-        ContainerDb(mongo, "MongoDB", "Document / Append-Only", "Stores Journal Entries, Postings, transfer state, and reconciliation records.")
-        ContainerDb(redis, "Redis", "Cache / Locks", "Fast Idempotency Key lookup and lightweight coordination.")
+        ContainerDb(mongo, "MongoDB", "Document / Append-Only", "Stores Journal Entries, Postings, transfer state, config versions, auth data, and reconciliation logs.")
+        ContainerDb(redis, "Redis", "Cache / Locks", "Fast Idempotency Key lookup, config cache, and token revocation cache.")
         ContainerQueue(kafka, "Apache Kafka (KRaft)", "Event Streaming", "Asynchronous transport for domain events and DLQ topics.")
+        Container(localstack, "AWS LocalStack", "S3 · SQS · SNS · Secrets", "Local AWS emulation for artifacts, queues, notifications, and secrets.")
+        Container(kibana, "Elasticsearch + Kibana", "Observability Stack", "Centralized structured log indexing and dashboards (profile: observability).")
     }
 
     System_Ext(provider, "External Provider (Simulated)", "Stub/mock service supporting latency and timeout injection.")
 
-    Rel(client, orchestrator, "POST /transfers (Idempotency-Key)", "HTTP/JSON")
+    Rel(client, clientApp, "Uses", "HTTPS")
+    Rel(operator, backoffice, "Configures & monitors", "HTTPS")
+    Rel(operator, kibana, "Queries logs & dashboards", "HTTP")
+
+    Rel(clientApp, auth, "Authenticates (user account)", "HTTP/JSON")
+    Rel(backoffice, auth, "Authenticates (operator account)", "HTTP/JSON")
+    Rel(clientApp, bff, "Calls customer endpoints (Idempotency-Key)", "HTTP/JSON")
+    Rel(backoffice, bff, "Calls operator endpoints", "HTTP/JSON")
+
+    Rel(bff, auth, "Validates tokens / JWKS", "HTTP/JSON")
+    Rel(bff, orchestrator, "POST /transfers & status", "HTTP/JSON")
+    Rel(bff, ledger, "Reads statements & balances", "HTTP/JSON")
+    Rel(bff, config, "Reads/updates parameters", "HTTP/JSON")
+    Rel(bff, reconciler, "Reads reconciliation & drift views", "HTTP/JSON")
+
     Rel(orchestrator, redis, "Checks/reserves fast key", "RESP")
     Rel(orchestrator, mongo, "Persists transfer state", "Mongo Driver")
     Rel(orchestrator, ledger, "Posts entry / compensation", "HTTP/JSON")
+    Rel(orchestrator, config, "Reads limits & retry budgets", "HTTP/JSON")
     Rel(orchestrator, provider, "Submits external settlement", "HTTP/JSON")
     Rel(orchestrator, kafka, "Publishes events and routes failures to DLQ", "Kafka Protocol")
+    Rel(orchestrator, localstack, "Reads secrets / emits notifications", "AWS SDK")
 
     Rel(ledger, mongo, "Appends Journal Entry (append-only)", "Mongo Driver")
     Rel(ledger, kafka, "Publishes ledger.journal_entry.posted", "Kafka Protocol")
@@ -29,3 +55,11 @@ C4Container
     Rel(reconciler, provider, "Queries simulated status / statement", "HTTP/JSON")
     Rel(reconciler, ledger, "Queries entries and triggers compensation if needed", "HTTP/JSON")
     Rel(reconciler, mongo, "Records reconciliation result and drift", "Mongo Driver")
+    Rel(reconciler, localstack, "Archives reconciliation reports", "S3")
+
+    Rel(config, mongo, "Persists versioned parameters", "Mongo Driver")
+    Rel(config, redis, "Caches active config", "RESP")
+    Rel(config, kafka, "Publishes config.parameter.updated", "Kafka Protocol")
+
+    Rel(auth, mongo, "Stores principals & clients", "Mongo Driver")
+    Rel(auth, redis, "Tracks revoked sessions/tokens", "RESP")
