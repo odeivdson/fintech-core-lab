@@ -1,0 +1,19 @@
+name: Docs & Structure CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+jobs:
+  validate-docs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify repository structure (init-lab.sh)
+        run: bash ./scripts/init-lab.sh
+
+      - name: Validate ADRs, ADR index, and Mermaid diagrams (validate-docs.sh)
+        run: bash ./scripts/validate-docs.sh

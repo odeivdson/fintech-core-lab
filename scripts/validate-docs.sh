@@ -20,6 +20,8 @@ shopt -u nullglob
 if [[ "${#adr_files[@]}" -eq 0 ]]; then
   errors+=("No ADR-*.md files found in docs/01-adrs/.")
 else
+  adr_index="${adr_dir}/README.md"
+
   for file in "${adr_files[@]}"; do
     base="$(basename "$file")"
     missing=()
@@ -38,10 +40,11 @@ else
     fi
 
     if [[ "${#missing[@]}" -gt 0 ]]; then
-      IFS=', ' read -r -a _ <<< "${missing[*]}"
       errors+=("ADR missing required section(s) [${missing[*]}]: docs/01-adrs/${base}")
+    elif [[ ! -f "$adr_index" ]] || ! grep -qF "$base" "$adr_index"; then
+      errors+=("ADR not indexed in docs/01-adrs/README.md: ${base}")
     else
-      echo "[OK] ADR valid: docs/01-adrs/${base}"
+      echo "[OK] ADR valid and indexed: docs/01-adrs/${base}"
     fi
   done
 fi

@@ -25,6 +25,13 @@ else {
         @{ Name = 'Consequences'; Pattern = '(?im)^##\s+Consequences\b' }
     )
 
+    $adrIndexPath = Join-Path $adrDir 'README.md'
+    $adrIndexContent = if (Test-Path -Path $adrIndexPath -PathType Leaf) {
+        Get-Content -Path $adrIndexPath -Raw -Encoding UTF8
+    } else {
+        ''
+    }
+
     foreach ($file in $adrFiles) {
         $content = Get-Content -Path $file.FullName -Raw -Encoding UTF8
         $missing = @()
@@ -37,8 +44,11 @@ else {
         if ($missing.Count -gt 0) {
             $errors.Add(("ADR missing required section(s) [{0}]: docs/01-adrs/{1}" -f ($missing -join ', '), $file.Name))
         }
+        elseif ($adrIndexContent -notmatch [regex]::Escape($file.Name)) {
+            $errors.Add(("ADR not indexed in docs/01-adrs/README.md: {0}" -f $file.Name))
+        }
         else {
-            Write-Host ("[OK] ADR valid: docs/01-adrs/{0}" -f $file.Name) -ForegroundColor Green
+            Write-Host ("[OK] ADR valid and indexed: docs/01-adrs/{0}" -f $file.Name) -ForegroundColor Green
         }
     }
 }

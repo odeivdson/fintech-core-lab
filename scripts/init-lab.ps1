@@ -66,6 +66,8 @@ $expectedDirs = @(
     'tests/integration'
     'tests/load-and-chaos'
     'infra'
+    'infra/localstack'
+    'infra/mock-provider'
     'scripts'
 )
 
