@@ -88,10 +88,12 @@ fintech-core-lab/
 │   │   ├── payment-orchestrator/
 │   │   └── reconciliation-worker/
 │   └── building-blocks/   # Shared libraries (contracts, idempotency, observability)
-├── tests/                 # Integration (xUnit), E2E (Cypress), and load/chaos (NBomber)
+├── tests/                 # Cross-service integration (xUnit), E2E (Cypress), and load/chaos (NBomber)
 ├── infra/                 # Local Docker Compose (MongoDB, Redis, Kafka KRaft, LocalStack, Kibana)
 └── scripts/               # Bootstrap and documentation validation scripts
 ```
+
+> **Test placement rule:** Every module under `src/` (`apps/*`, `services/*`, `building-blocks/*`) hosts its own co-located unit tests in `<module>/tests/unit/`. Root `tests/` is reserved for cross-service integration, E2E UI, and load/chaos suites.
 
 ---
 
