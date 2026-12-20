@@ -41,7 +41,7 @@ C4Container
         Container(clientApp, "client-app", "Web App (TBD)", "Simple, friendly customer dashboard for transfers and balances.")
         Container(backoffice, "backoffice-web", "Web App (TBD)", "Operator console for business parameters, reconciliation, and drift/DLQ monitoring.")
 
-        Container(bff, "bff-api", ".NET 10 Web API", "Backend-for-Frontend aggregating internal services and enforcing edge token validation.")
+        Container(bff, "bff-api", "NestJS (TypeScript)", "Backend-for-Frontend authenticating via Keycloak and aggregating internal .NET services.")
         Container(keycloak, "Keycloak (OAuth2 / OIDC)", "Identity Provider (v26)", "Issues JWTs for customers, operators (PKCE), and M2M service accounts (Client Credentials).")
         Container(auth, "auth-api", ".NET 10 Web API", "Identity profile & audit adapter isolating mutable PII in auth_db (INV-10 / ADR-0004).")
         Container(config, "config-api", ".NET 10 Web API", "Versioned business parameters (limits, fees, feature flags, retry budgets, reconciliation windows).")

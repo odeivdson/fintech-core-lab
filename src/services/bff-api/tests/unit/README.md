@@ -1,6 +1,6 @@
 # Unit Tests — `bff-api`
 
-Co-located **xUnit** unit tests for `bff-api` aggregation logic, header propagation, and error mapping (mocked downstream clients).
+Co-located **NestJS / Jest** unit tests for `bff-api` aggregation logic, Keycloak guard/scope checks, header propagation, and error mapping (mocked downstream clients).
 
 ## Scope
 - Forwarding `Idempotency-Key`, `correlationId`, and `causationId`.
