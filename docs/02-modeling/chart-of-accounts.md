@@ -4,13 +4,13 @@ Minimal logical account taxonomy backing the immutable double-entry ledger ([ADR
 
 ## Account Types
 
-| Account Type | Prefix / Example | Purpose | Normal Balance |
-| :--- | :--- | :--- | :--- |
-| **`LIABILITY`** | `acct:customer:{id}` | Customer wallet/deposit balance owed by the platform to the customer. | `CREDIT` |
-| **`ASSET`** | `acct:settlement:external` | Funds held with or owed by the simulated external settlement provider. | `DEBIT` |
-| **`CLEARING`** | `acct:clearing:transfers` | Temporary transit account while a transfer is `RESERVED` / `SUBMITTED` / `UNKNOWN_PENDING_RECONCILIATION`. | `CREDIT` / `ZERO` after settlement |
-| **`FEE`** | `acct:revenue:transfer-fees` | Platform fee revenue collected on settled transfers. | `CREDIT` |
-| **`SUSPENSE`** | `acct:suspense:drift` | Holds unexplained amounts flagged during reconciliation until investigation or compensating entry. | Neutral (investigated to zero) |
+| Account Type | Prefix / Example | Purpose | Normal Balance | Overdraft Allowed? |
+| :--- | :--- | :--- | :--- | :--- |
+| **`LIABILITY`** | `acct:customer:{id}` | Customer wallet/deposit balance owed by the platform to the customer. | `CREDIT` | **No** (`INV-09`) |
+| **`ASSET`** | `acct:settlement:external` | Funds held with or owed by the simulated external settlement provider. | `DEBIT` | **Yes** (tracked via reconciliation) |
+| **`CLEARING`** | `acct:clearing:transfers` | Temporary transit account while a transfer is `RESERVED` / `SUBMITTED` / `UNKNOWN_PENDING_RECONCILIATION`. | `CREDIT` / `ZERO` after settlement | **Yes** (transit only; target net zero) |
+| **`FEE`** | `acct:revenue:transfer-fees` | Platform fee revenue collected on settled transfers. | `CREDIT` | **No** |
+| **`SUSPENSE`** | `acct:suspense:drift` | Holds unexplained amounts flagged during reconciliation until investigation or compensating entry. | Neutral (investigated to zero) | **Yes** (exception tracking only) |
 
 ## Canonical Posting Examples (Minor Units, `USD`)
 
