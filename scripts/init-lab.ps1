@@ -51,6 +51,7 @@ $expectedDirs = @(
     'src/building-blocks/contracts'
     'src/building-blocks/idempotency'
     'src/building-blocks/observability'
+    'tests/e2e'
     'tests/integration'
     'tests/load-and-chaos'
     'infra'

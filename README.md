@@ -50,7 +50,7 @@ Distributed financial systems fail in silent and costly ways: networks partition
 - **Messaging:** Apache Kafka (KRaft mode)
 - **Observability:** Elasticsearch + Kibana (`observability` profile in Docker Compose)
 - **Cloud Emulation:** AWS LocalStack (S3, SQS, SNS, Secrets Manager)
-- **Testing:** xUnit (unit/integration) and NBomber (load and chaos)
+- **Testing:** xUnit (unit/integration), Cypress (E2E UI), and NBomber (load and chaos)
 - **Local Infrastructure:** Docker Compose (`infra/docker-compose.yml`)
 
 ---
@@ -88,7 +88,7 @@ fintech-core-lab/
 │   │   ├── payment-orchestrator/
 │   │   └── reconciliation-worker/
 │   └── building-blocks/   # Shared libraries (contracts, idempotency, observability)
-├── tests/                 # Integration, load, and chaos tests (xUnit + NBomber)
+├── tests/                 # Integration (xUnit), E2E (Cypress), and load/chaos (NBomber)
 ├── infra/                 # Local Docker Compose (MongoDB, Redis, Kafka KRaft, LocalStack, Kibana)
 └── scripts/               # Bootstrap and documentation validation scripts
 ```

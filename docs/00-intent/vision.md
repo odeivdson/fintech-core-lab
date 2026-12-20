@@ -45,7 +45,7 @@ The goal of **`fintech-core-lab`** is to model, incrementally implement, and val
 - Centralized lab-grade authentication (`auth-api`) for both human accounts (clients/operators) and service accounts.
 - Business parameterization API (`config-api`), edge aggregation (`bff-api`), simple customer dashboard (`client-app`), and operator console (`backoffice-web`).
 - Structured observability with **Elasticsearch + Kibana** and local AWS emulation via **LocalStack**.
-- Automated unit, integration (**xUnit**), load, and fault-injection (**NBomber**) tests.
+- Automated unit, integration (**xUnit**), E2E UI (**Cypress**), load, and fault-injection (**NBomber**) tests.
 - Living docs-as-code artifacts (ADRs, C4/sequence diagrams, trade-offs, tech debt, BLUF and STAR reports).
 
 ---
