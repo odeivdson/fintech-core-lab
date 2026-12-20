@@ -1,0 +1,35 @@
+sequenceDiagram
+    autonumber
+    actor C as Client
+    participant O as payment-orchestrator
+    participant I as Idempotency Store (Redis/Mongo)
+    participant L as ledger-api
+    participant P as External Provider (Simulated)
+
+    rect rgb(255, 235, 235)
+        Note over C,P: Scenario A — WITHOUT Idempotency Key (Double Debit Risk)
+        C->>O: POST /transfers (amount 100)
+        O->>L: Debit source account (100)
+        L-->>O: 201 Created (entry-1)
+        O->>P: Submit settlement
+        P--xO: Network timeout (but provider settled!)
+        C->>O: Retry POST /transfers (amount 100)
+        O->>L: Debit source account AGAIN (100)
+        L-->>O: 201 Created (entry-2 - DOUBLE DEBIT!)
+    end
+
+    rect rgb(232, 245, 233)
+        Note over C,P: Scenario B — WITH Idempotency Key (Retry-Safe)
+        C->>O: POST /transfers (Idempotency-Key: K1, amount 100)
+        O->>I: Reserve K1 (payload hash)
+        I-->>O: OK (new operation)
+        O->>L: Append Journal Entry (idempotencyKey: K1)
+        L-->>O: 201 Created (entry-1)
+        O->>P: Submit settlement (K1)
+        P--xO: Network timeout
+        O->>O: Transition state to UNKNOWN_PENDING_RECONCILIATION
+        C->>O: Retry POST /transfers (Idempotency-Key: K1, amount 100)
+        O->>I: Lookup K1
+        I-->>O: K1 already exists (same payload)
+        O-->>C: 202 Accepted (returns existing transfer / no duplicate debit)
+    end

@@ -1,0 +1,44 @@
+# .NET build outputs
+bin/
+obj/
+artifacts/
+*.user
+*.suo
+*.cache
+*.dbmdl
+*.rsuser
+*.Publish.xml
+TestResults/
+coverage/
+*.trx
+*.coverage
+*.coveragexml
+
+# Package managers / tooling
+.nuget/
+*.nupkg
+*.snupkg
+packages/
+
+# IDEs & Editors
+.vs/
+.vscode/
+.idea/
+*.sln.iml
+*.swp
+*.swo
+*~
+
+# Docker & local env overrides
+.env
+.env.local
+.env.*.local
+docker-compose.override.yml
+
+# OS & temporary files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.tmp
+tmp/

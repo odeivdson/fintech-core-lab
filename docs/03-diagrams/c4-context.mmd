@@ -1,0 +1,13 @@
+C4Context
+    title System Context — fintech-core-lab
+
+    Person(customer, "Client / Simulator", "Submits transfers and queries status (via NBomber or test client).")
+    Person(operator, "Engineer / Auditor", "Monitors reconciliation, metrics, drift, and DLQ.")
+
+    System(fintechCore, "fintech-core-lab", "Laboratory platform for payments, immutable double-entry ledger, and asynchronous reconciliation.")
+
+    System_Ext(externalProvider, "External Provider (Simulated)", "Simulates external settlement with variable latency, timeouts, and partial failures.")
+
+    Rel(customer, fintechCore, "Sends transfer commands with Idempotency Key", "HTTP/JSON")
+    Rel(fintechCore, externalProvider, "Submits settlement and queries status/statement", "HTTP/JSON")
+    Rel(operator, fintechCore, "Reviews audit trails, drift, and DLQ", "Logs / Reports")

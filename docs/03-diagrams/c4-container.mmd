@@ -1,0 +1,31 @@
+C4Container
+    title Container Diagram — fintech-core-lab
+
+    Person(client, "Client / NBomber", "Generates transfer requests plus load and chaos scenarios.")
+
+    System_Boundary(lab, "fintech-core-lab") {
+        Container(orchestrator, "payment-orchestrator", ".NET 10 Web API / Worker", "Orchestrates transfer lifecycle, idempotency, retries, and ambiguous states.")
+        Container(ledger, "ledger-api", ".NET 10 Web API", "Guardian of the immutable append-only double-entry ledger and compensating reversals.")
+        Container(reconciler, "reconciliation-worker", ".NET 10 Worker", "Reconciles pending transfers and detects drift between ledger and external provider.")
+
+        ContainerDb(mongo, "MongoDB", "Document / Append-Only", "Stores Journal Entries, Postings, transfer state, and reconciliation records.")
+        ContainerDb(redis, "Redis", "Cache / Locks", "Fast Idempotency Key lookup and lightweight coordination.")
+        ContainerQueue(kafka, "Apache Kafka (KRaft)", "Event Streaming", "Asynchronous transport for domain events and DLQ topics.")
+    }
+
+    System_Ext(provider, "External Provider (Simulated)", "Stub/mock service supporting latency and timeout injection.")
+
+    Rel(client, orchestrator, "POST /transfers (Idempotency-Key)", "HTTP/JSON")
+    Rel(orchestrator, redis, "Checks/reserves fast key", "RESP")
+    Rel(orchestrator, mongo, "Persists transfer state", "Mongo Driver")
+    Rel(orchestrator, ledger, "Posts entry / compensation", "HTTP/JSON")
+    Rel(orchestrator, provider, "Submits external settlement", "HTTP/JSON")
+    Rel(orchestrator, kafka, "Publishes events and routes failures to DLQ", "Kafka Protocol")
+
+    Rel(ledger, mongo, "Appends Journal Entry (append-only)", "Mongo Driver")
+    Rel(ledger, kafka, "Publishes ledger.journal_entry.posted", "Kafka Protocol")
+
+    Rel(reconciler, kafka, "Consumes pending / settlement events", "Kafka Protocol")
+    Rel(reconciler, provider, "Queries simulated status / statement", "HTTP/JSON")
+    Rel(reconciler, ledger, "Queries entries and triggers compensation if needed", "HTTP/JSON")
+    Rel(reconciler, mongo, "Records reconciliation result and drift", "Mongo Driver")

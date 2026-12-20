@@ -1,0 +1,118 @@
+# fintech-core-lab
+
+![Status](https://img.shields.io/badge/Status-In%20Progress-blue)
+![Stack](https://img.shields.io/badge/Stack-.NET%2010%20%C2%B7%20Kafka%20%C2%B7%20MongoDB%20%C2%B7%20Redis-512BD4)
+![Docs](https://img.shields.io/badge/Docs-Docs--as--Code-2E8B57)
+![Architecture](https://img.shields.io/badge/Architecture-Hexagonal%20%C2%B7%20DDD-orange)
+
+A public distributed financial architecture laboratory focused on **immutable double-entry ledgers**, **end-to-end idempotency**, **fault resilience**, **asynchronous reconciliation**, and technical defense in an **Architecture Review Board (ARB)**.
+
+---
+
+## Initial Intent (Charter)
+
+Distributed financial systems fail in silent and costly ways: networks partition, timeouts leave transfer state uncertain, poorly designed retries trigger double debits, and in-place balance updates erase the audit trail.
+
+**`fintech-core-lab`** exists to design, document, and verifiably test how to prevent:
+
+- **Double debits** during `timeout + retry` scenarios and message redeliveries.
+- **Silent loss** of events or transactions stuck in indeterminate states.
+- **Balance drift** between the internal ledger and external providers.
+- **Lack of traceability** for accounting audits, compliance reviews, and incident diagnosis.
+
+> All content in this repository uses 100% fictional domains, accounts, and scenarios for educational and engineering portfolio purposes.
+
+---
+
+## Engineering Principles
+
+1. **Immutable Ledger (Double-Entry):** No accounting entry is overwritten or deleted. Corrections happen exclusively through compensating entries (reversals), guaranteeing a complete audit trail and `sum(debits) == sum(credits)`.
+2. **End-to-End Idempotency:** Every mutating operation accepts and persists an `Idempotency Key` bound to the logical request contract, making retries and replays safe.
+3. **Reconciliation as a First-Class Process:** Divergences are not silent exceptions. Ambiguous states (`UNKNOWN_PENDING_RECONCILIATION`) and drift have explicit detection and resolution workflows.
+4. **Decisions Recorded Before or Alongside Code (ADRs):** No meaningful structural decision lives only in code or chat; rationale, alternatives, and trade-offs are versioned in `docs/`.
+
+---
+
+## 4-Phase Roadmap
+
+- [ ] **Phase 1 — Ledger, invariants, and ADR-0001:** Domain modeling, accounting invariants, base event contracts, and initial `ledger-api` implementation with double-entry bookkeeping.
+- [ ] **Phase 2 — Idempotency, `timeout + retry`, DLQ, and chaos/load tests:** Persistent `Idempotency Key`, Outbox pattern, retry/Circuit Breaker policies, DLQ routing, and **xUnit** + **NBomber** suites.
+- [ ] **Phase 3 — Asynchronous reconciliation and drift handling:** `reconciliation-worker` implementation, reconciliation against a simulated external provider, discrepancy classification, and SLA/SLO alerts.
+- [ ] **Phase 4 — Architecture Review Board (ARB) simulation, BLUF, and STAR:** Full technical architecture defense, trade-off review, paying down priority tech debt, and executive (BLUF) + impact (STAR) reports.
+
+---
+
+## Reference Stack
+
+- **Runtime:** .NET 10 LTS (C#)
+- **Storage:** MongoDB (document store / append-only ledger)
+- **Cache & Locks / Fast Idempotency:** Redis
+- **Messaging:** Apache Kafka (KRaft mode)
+- **Testing:** xUnit (unit/integration) and NBomber (load and chaos)
+- **Local Infrastructure:** Docker Compose (`infra/docker-compose.yml`)
+
+---
+
+## Navigation Index (`docs/`)
+
+| Folder | Content |
+| :--- | :--- |
+| [`docs/00-intent/`](docs/00-intent/) | Vision, initial SLOs, scope, and ubiquitous domain glossary |
+| [`docs/01-adrs/`](docs/01-adrs/) | Versioned Architecture Decision Records (ADRs) and index |
+| [`docs/02-modeling/`](docs/02-modeling/) | Domain invariants, state machines, and event data contracts |
+| [`docs/03-diagrams/`](docs/03-diagrams/) | C4 and sequence diagrams in Mermaid (`.mmd`) |
+| [`docs/04-tradeoffs/`](docs/04-tradeoffs/) | Living matrix of architectural trade-offs and reassessment triggers |
+| [`docs/05-tech-debt/`](docs/05-tech-debt/) | Conscious technical debt ledger (`TD-XXX`) |
+| [`docs/06-reports/bluf/`](docs/06-reports/bluf/) | Executive reports in BLUF (*Bottom Line Up Front*) format |
+| [`docs/06-reports/star/`](docs/06-reports/star/) | Engineering impact narratives in STAR format |
+| [`docs/templates/`](docs/templates/) | Reusable templates for ADRs, trade-offs, tech debt, BLUF, and STAR |
+
+---
+
+## Monorepo Structure
+
+```text
+fintech-core-lab/
+├── docs/                  # Docs-as-code (charter, ADRs, modeling, diagrams, reports)
+├── src/
+│   ├── services/          # Independent services (Hexagonal Architecture)
+│   │   ├── ledger-api/
+│   │   ├── payment-orchestrator/
+│   │   └── reconciliation-worker/
+│   └── building-blocks/   # Shared libraries (contracts, idempotency, observability)
+├── tests/                 # Integration, load, and chaos tests (xUnit + NBomber)
+├── infra/                 # Local Docker Compose (MongoDB, Redis, Kafka KRaft)
+└── scripts/               # Bootstrap and documentation validation scripts
+```
+
+---
+
+## Quick Start
+
+### Validate documentation (docs-as-code)
+
+```powershell
+# PowerShell 7 / Windows
+pwsh ./scripts/validate-docs.ps1
+```
+
+```bash
+# Bash / Linux / macOS
+./scripts/validate-docs.sh
+```
+
+### Verify environment and structure
+
+```powershell
+pwsh ./scripts/init-lab.ps1
+```
+
+```bash
+./scripts/init-lab.sh
+```
+
+### Start local infrastructure (when working on services)
+
+```bash
+docker compose -f infra/docker-compose.yml up -d
+```
