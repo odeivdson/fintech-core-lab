@@ -1,11 +1,13 @@
 # `auth-api`
 
-**Role in Hexagonal Architecture:** Centralized identity and access service issuing tokens for both **human accounts (clients and operators)** and **service accounts (machine-to-machine)**.
+**Role in Hexagonal Architecture:** Identity & profile adapter backed by **Keycloak (OAuth2 / OIDC)** (`infra/keycloak/realm-export.json`).
 
-## Planned Responsibilities
+- **Token Issuance (Human & M2M):** Delegated to **Keycloak** (`fintech-core-lab` realm):
+  - `client-app` & `backoffice-web`: Authorization Code + PKCE (`customer` / `operator` roles).
+  - Internal services (`bff-api`, `payment-orchestrator`, `reconciliation-worker`): Client Credentials flow (`service` role).
+- **`auth-api` Responsibilities:**
+  - Isolates mutable personal profile data in `auth_db` (supporting PII separation and erasure per `INV-10` and [ADR-0004](../../../docs/01-adrs/ADR-0004-concurrency-guard-and-pii-separation.md)).
+  - Publishes non-PII identity lifecycle audit events (`auth.audit.events`) to Kafka.
+  - Exposes policy/profile lookup ports without reimplementing custom password or JWT signing logic.
 
-- **Domain (Hexagon Core):** Principal types (`USER`, `OPERATOR`, `SERVICE_ACCOUNT`), scopes/roles, token claims policy, and credential lifecycle rules.
-- **Inbound Ports / Adapters:** Token issuance, refresh, revocation, and JWKS/introspection HTTP endpoints (OAuth2/OIDC conceptual model).
-- **Outbound Ports / Adapters:** MongoDB credential/client store, Redis revocation/session cache, and audit event publisher to Kafka (zero raw secrets or tokens in logs).
-
-> Status: Skeleton only (Milestone 0). Intended for lab-grade simulated authentication — not a production IAM replacement.
+> Status: Skeleton only (Milestone 0). Token issuance is fully delegated to Keycloak.

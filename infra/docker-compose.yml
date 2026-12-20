@@ -2,7 +2,7 @@
 # NOTE (TD-002): Strictly for local lab use — authentication and TLS are disabled.
 #
 # Usage:
-#   Core stack (MongoDB, Redis, Kafka, LocalStack):
+#   Core stack (MongoDB, Redis, Kafka, LocalStack, Keycloak):
 #     docker compose -f infra/docker-compose.yml up -d
 #   With observability stack (Elasticsearch + Kibana):
 #     docker compose -f infra/docker-compose.yml --profile observability up -d
@@ -66,6 +66,26 @@ services:
       timeout: 10s
       retries: 5
       start_period: 25s
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    container_name: fintech-lab-keycloak
+    command: ["start-dev", "--import-realm"]
+    ports:
+      # Default Keycloak HTTP port (OIDC issuer: http://localhost:8080/realms/fintech-core-lab)
+      - "8080:8080"
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:-admin}
+      KC_HEALTH_ENABLED: "true"
+    volumes:
+      - ./keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json:ro
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && echo -e 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && grep -q '200 OK' <&3"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
 
   localstack:
     image: localstack/localstack:4.0

@@ -19,9 +19,10 @@ Sharing a single MongoDB database/collection namespace across services creates t
    - `config-api` → `config_db`
    - `auth-api` → `auth_db`
    Cross-service reads/writes directly against another service's database are **prohibited**. All cross-service access goes through HTTP APIs or Kafka events.
-2. **Edge BFF + Centralized Human/M2M Auth:**
-   - `client-app` and `backoffice-web` authenticate against `auth-api` (`USER` / `OPERATOR` principals) and talk **exclusively** to `bff-api`.
-   - Internal service-to-service calls use `SERVICE_ACCOUNT` tokens issued by `auth-api` (lab-grade simulation tracked under `TD-003`).
+2. **Edge BFF + Centralized Keycloak OAuth2/OIDC Auth:**
+   - **Keycloak** (realm `fintech-core-lab`, `infra/keycloak/realm-export.json`) is the Identity Provider for both human accounts (`customer` / `operator` via Authorization Code + PKCE) and M2M `service` accounts (Client Credentials flow).
+   - `client-app` and `backoffice-web` talk **exclusively** to `bff-api` using Keycloak-issued tokens.
+   - `auth-api` acts strictly as the **profile & identity-audit adapter** isolating mutable PII in `auth_db` (`INV-10` / `ADR-0004`) — it does **not** reimplement custom password or JWT signing.
 3. **`reconciliation-worker` Read API:** `reconciliation-worker` exposes lightweight read-only HTTP endpoints for reconciliation runs and drift views consumed by `bff-api` (never sharing `reconciliation_db`).
 
 ## Alternatives Considered
@@ -46,4 +47,4 @@ Sharing a single MongoDB database/collection namespace across services creates t
 
 ## Review Trigger
 
-Revisit when moving to a shared/staging environment (separate MongoDB users/roles per DB or managed cluster isolation) or replacing lab `auth-api` with a production IdP (`TD-003`).
+Revisit when moving to a shared/staging environment (separate MongoDB users/roles per DB or managed cluster isolation) or hardening Keycloak beyond `start-dev` mode (`TD-002`).

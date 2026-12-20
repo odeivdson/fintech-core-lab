@@ -1,7 +1,7 @@
 # fintech-core-lab
 
 ![Status](https://img.shields.io/badge/Status-In%20Progress-blue)
-![Stack](https://img.shields.io/badge/Stack-.NET%2010%20%C2%B7%20Kafka%20%C2%B7%20MongoDB%20%C2%B7%20Redis%20%C2%B7%20Kibana%20%C2%B7%20LocalStack-512BD4)
+![Stack](https://img.shields.io/badge/Stack-.NET%2010%20%C2%B7%20Kafka%20%C2%B7%20MongoDB%20%C2%B7%20Redis%20%C2%B7%20Keycloak%20%C2%B7%20Kibana%20%C2%B7%20LocalStack-512BD4)
 ![Docs](https://img.shields.io/badge/Docs-Docs--as--Code-2E8B57)
 ![Architecture](https://img.shields.io/badge/Architecture-Hexagonal%20%C2%B7%20DDD-orange)
 
@@ -36,7 +36,7 @@ Distributed financial systems fail in silent and costly ways: networks partition
 ## 4-Phase Roadmap
 
 - [ ] **Phase 1 — Ledger, invariants, and foundations:** Domain modeling, accounting invariants, chart of accounts, base event contracts, `building-blocks/contracts`, `ledger-api` (double-entry + Outbox), and logical MongoDB DB-per-service setup (`ADR-0001`–`ADR-0003`).
-- [ ] **Phase 2 — Orchestration, idempotency, auth, config, and resilience:** `payment-orchestrator`, `auth-api` (user/operator/M2M), `config-api`, `bff-api`, persistent `Idempotency Key`, Outbox relay, retry/Circuit Breaker, Kafka DLQ, `mock-provider`, LocalStack init, Elasticsearch/Kibana logging, and **xUnit** + **NBomber** suites.
+- [ ] **Phase 2 — Orchestration, idempotency, auth, config, and resilience:** `payment-orchestrator`, **Keycloak** realm (`customer`/`operator`/`service`), `auth-api` (profile/audit adapter), `config-api`, `bff-api`, persistent `Idempotency Key`, Outbox relay, retry/Circuit Breaker, Kafka DLQ, `mock-provider`, LocalStack init, Elasticsearch/Kibana logging, and **xUnit** + **NBomber** suites.
 - [ ] **Phase 3 — Reconciliation, drift handling, and UIs:** `reconciliation-worker` (worker + read API), discrepancy/drift classification, S3 report archiving, `client-app`, `backoffice-web`, and **Cypress** E2E suites.
 - [ ] **Phase 4 — Architecture Review Board (ARB) simulation, BLUF, and STAR:** Full technical architecture defense, trade-off review, paying down priority tech debt, and executive (BLUF) + impact (STAR) reports.
 
@@ -48,6 +48,7 @@ Distributed financial systems fail in silent and costly ways: networks partition
 - **Storage:** MongoDB (document store / append-only ledger)
 - **Cache & Locks / Fast Idempotency:** Redis
 - **Messaging:** Apache Kafka (KRaft mode)
+- **Identity & Access:** Keycloak 26 (OAuth2/OIDC — PKCE for UIs, Client Credentials for M2M)
 - **Observability:** Elasticsearch + Kibana (`observability` profile in Docker Compose)
 - **Cloud Emulation:** AWS LocalStack (S3, SQS, SNS, Secrets Manager)
 - **Testing:** xUnit (unit/integration), Cypress (E2E UI), and NBomber (load and chaos)

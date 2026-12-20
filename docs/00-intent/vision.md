@@ -42,7 +42,7 @@ The goal of **`fintech-core-lab`** is to model, incrementally implement, and val
 - End-to-end idempotency using `Idempotency Key` and versioned event contracts.
 - Resilience strategy featuring bounded `timeout`, *retry* with backoff, Circuit Breaker, and **DLQ** routing.
 - Asynchronous reconciliation against a simulated external provider with drift detection.
-- Centralized lab-grade authentication (`auth-api`) for both human accounts (clients/operators) and service accounts.
+- Centralized authentication via **Keycloak (OAuth2/OIDC)** for human accounts (`customer`/`operator` with PKCE) and M2M service accounts, paired with `auth-api` as the mutable profile/audit adapter (`INV-10`).
 - Business parameterization API (`config-api`), edge aggregation (`bff-api`), simple customer dashboard (`client-app`), and operator console (`backoffice-web`).
 - Structured observability with **Elasticsearch + Kibana** and local AWS emulation via **LocalStack**.
 - Automated unit, integration (**xUnit**), E2E UI (**Cypress**), load, and fault-injection (**NBomber**) tests.
@@ -54,6 +54,6 @@ The goal of **`fintech-core-lab`** is to model, incrementally implement, and val
 
 - Real integrations with banks, payment rails, or production settlement providers.
 - Certified regulatory compliance (PCI-DSS, central bank licensing, production privacy operations) — only conceptual best practices apply.
-- Real identity management (corporate OAuth2/OIDC IdP, KYC/AML, production fraud engines) — `auth-api` models the concepts strictly for the lab.
+- Corporate IAM compliance, MFA operations, KYC/AML, or production fraud engines — Keycloak runs locally in `start-dev` mode strictly for the lab (`TD-002`).
 - Multi-region operation, managed cloud high availability, or production CD pipelines.
 - Any real customer data, company names, or private credentials.

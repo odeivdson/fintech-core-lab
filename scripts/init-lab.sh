@@ -65,6 +65,7 @@ expected_dirs=(
   "tests/integration"
   "tests/load-and-chaos"
   "infra"
+  "infra/keycloak"
   "infra/localstack"
   "infra/mock-provider"
   "scripts"

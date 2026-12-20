@@ -1,0 +1,63 @@
+{
+  "realm": "fintech-core-lab",
+  "enabled": true,
+  "sslRequired": "none",
+  "roles": {
+    "realm": [
+      { "name": "customer", "description": "End-user client allowed to initiate transfers and view own balances" },
+      { "name": "operator", "description": "Backoffice operator allowed to manage parameters and monitor drift/DLQ" },
+      { "name": "service", "description": "Machine-to-machine service account role for internal API calls" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "client-app",
+      "name": "Customer Dashboard (PKCE)",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://localhost:3000/*"],
+      "webOrigins": ["http://localhost:3000"],
+      "attributes": { "pkce.code.challenge.method": "S256" }
+    },
+    {
+      "clientId": "backoffice-web",
+      "name": "Business Backoffice Console (PKCE)",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://localhost:3001/*"],
+      "webOrigins": ["http://localhost:3001"],
+      "attributes": { "pkce.code.challenge.method": "S256" }
+    },
+    {
+      "clientId": "bff-api",
+      "name": "Edge BFF (Service Account)",
+      "enabled": true,
+      "publicClient": false,
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false
+    },
+    {
+      "clientId": "payment-orchestrator",
+      "name": "Payment Orchestrator (Service Account)",
+      "enabled": true,
+      "publicClient": false,
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false
+    },
+    {
+      "clientId": "reconciliation-worker",
+      "name": "Reconciliation Worker (Service Account)",
+      "enabled": true,
+      "publicClient": false,
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false
+    }
+  ]
+}

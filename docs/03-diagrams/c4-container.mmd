@@ -9,7 +9,8 @@ C4Container
         Container(backoffice, "backoffice-web", "Web App (TBD)", "Operator console for business parameters, reconciliation, and drift/DLQ monitoring.")
 
         Container(bff, "bff-api", ".NET 10 Web API", "Backend-for-Frontend aggregating internal services and enforcing edge token validation.")
-        Container(auth, "auth-api", ".NET 10 Web API", "Centralized auth issuing JWT tokens for users, operators, and M2M service accounts.")
+        Container(keycloak, "Keycloak (OAuth2 / OIDC)", "Identity Provider (v26)", "Issues JWTs for customers, operators (PKCE), and M2M service accounts (Client Credentials).")
+        Container(auth, "auth-api", ".NET 10 Web API", "Identity profile & audit adapter isolating mutable PII in auth_db (INV-10 / ADR-0004).")
         Container(config, "config-api", ".NET 10 Web API", "Versioned business parameters (limits, fees, feature flags, retry budgets, reconciliation windows).")
 
         Container(orchestrator, "payment-orchestrator", ".NET 10 Web API / Worker", "Orchestrates transfer lifecycle, idempotency, Outbox relay, retries, and ambiguous states.")
@@ -29,18 +30,19 @@ C4Container
     Rel(operator, backoffice, "Configures & monitors", "HTTPS")
     Rel(operator, kibana, "Queries structured logs & dashboards", "HTTP")
 
-    Rel(clientApp, auth, "Authenticates (user account)", "HTTP/JSON")
-    Rel(backoffice, auth, "Authenticates (operator account)", "HTTP/JSON")
+    Rel(clientApp, keycloak, "Authenticates (PKCE - customer role)", "OIDC / HTTPS")
+    Rel(backoffice, keycloak, "Authenticates (PKCE - operator role)", "OIDC / HTTPS")
     Rel(clientApp, bff, "Calls customer endpoints (Idempotency-Key)", "HTTP/JSON")
     Rel(backoffice, bff, "Calls operator endpoints", "HTTP/JSON")
 
-    Rel(bff, auth, "Validates user/operator tokens & obtains M2M token", "HTTP/JSON")
+    Rel(bff, keycloak, "Validates JWT/JWKS & gets M2M token", "OIDC / HTTP")
+    Rel(bff, auth, "Reads/updates mutable user profile", "HTTP/JSON")
     Rel(bff, orchestrator, "POST /transfers & status", "HTTP/JSON")
     Rel(bff, ledger, "Reads statements & balances", "HTTP/JSON")
     Rel(bff, config, "Reads/updates parameters", "HTTP/JSON")
     Rel(bff, reconciler, "Reads reconciliation & drift views (Read API)", "HTTP/JSON")
 
-    Rel(orchestrator, auth, "Obtains/validates M2M service-account token", "HTTP/JSON")
+    Rel(orchestrator, keycloak, "Obtains/validates M2M service token", "OAuth2 Client Credentials")
     Rel(orchestrator, redis, "Checks/reserves fast key", "RESP")
     Rel(orchestrator, mongo, "Persists transfer state & Outbox (payments_db)", "Mongo Driver")
     Rel(orchestrator, ledger, "Posts entry / compensation", "HTTP/JSON")
@@ -52,7 +54,7 @@ C4Container
     Rel(ledger, mongo, "Appends Journal Entry & Outbox (ledger_db)", "Mongo Driver")
     Rel(ledger, kafka, "Publishes ledger.journal_entry.posted", "Kafka Protocol")
 
-    Rel(reconciler, auth, "Obtains M2M service-account token", "HTTP/JSON")
+    Rel(reconciler, keycloak, "Obtains M2M service token", "OAuth2 Client Credentials")
     Rel(reconciler, config, "Reads reconciliation window & drift thresholds", "HTTP/JSON")
     Rel(reconciler, kafka, "Consumes pending / settlement events", "Kafka Protocol")
     Rel(reconciler, provider, "Queries simulated status / statement", "HTTP/JSON")
