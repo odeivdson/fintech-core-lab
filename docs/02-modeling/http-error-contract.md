@@ -28,7 +28,8 @@ All HTTP APIs (`client-bff`, `backoffice-bff`, `payment-orchestrator`, `ledger-a
 | Concurrent in-flight request with same `Idempotency-Key` | `409 Conflict` | `IDEMPOTENCY_REQUEST_IN_PROGRESS` | Safe for caller to retry after short backoff |
 | Insufficient funds (`INV-09`) | `422 Unprocessable Entity` | `INSUFFICIENT_FUNDS` | No ledger mutation occurs |
 | Concurrency version conflict (exhausted retries) | `409 Conflict` | `CONCURRENCY_CONFLICT` | Caller may retry with the **same** `Idempotency-Key` |
-| Missing/invalid token or scope | `401` / `403` | `UNAUTHORIZED` / `FORBIDDEN` | Issued/validated via `auth-api` |
+| Missing/invalid token or scope | `401` / `403` | `UNAUTHORIZED` / `FORBIDDEN` | Issued/validated via Keycloak & BFF guards |
+| Rate limit exceeded (API Gateway) | `429 Too Many Requests` | `RATE_LIMIT_EXCEEDED` | Includes `Retry-After` header; enforced at `api-gateway` backed by Redis |
 | Upstream timeout / circuit breaker open | `503 Service Unavailable` | `DEPENDENCY_UNAVAILABLE` | Never reports `FAILED` if submission was ambiguous (`INV-07`) |
 
 ## Idempotency Key TTL Policy

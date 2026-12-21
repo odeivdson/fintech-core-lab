@@ -8,6 +8,7 @@ C4Container
         Container(clientApp, "client-app", "Web App (TBD)", "Simple, friendly customer dashboard for transfers and balances.")
         Container(backoffice, "backoffice-web", "Web App (TBD)", "Operator console for business parameters, reconciliation, and drift/DLQ monitoring.")
 
+        Container(apiGateway, "api-gateway", "Edge Gateway (TBD)", "Enforces Redis-backed rate limiting (429), CORS, request limits, and routes traffic to split BFFs.")
         Container(clientBff, "client-bff", "NestJS (TypeScript)", "Customer BFF (customer role only) aggregating payments, ledger reads, and profile.")
         Container(backofficeBff, "backoffice-bff", "NestJS (TypeScript)", "Operator BFF (operator role only) aggregating config, reconciliation, and audit views.")
         Container(keycloak, "Keycloak (OAuth2 / OIDC)", "Identity Provider (v26)", "Issues JWTs for customers, operators (PKCE), and M2M service accounts (Client Credentials).")
@@ -33,8 +34,11 @@ C4Container
 
     Rel(clientApp, keycloak, "Authenticates (PKCE - customer role)", "OIDC / HTTPS")
     Rel(backoffice, keycloak, "Authenticates (PKCE - operator role)", "OIDC / HTTPS")
-    Rel(clientApp, clientBff, "Calls customer endpoints (Idempotency-Key)", "HTTP/JSON")
-    Rel(backoffice, backofficeBff, "Calls operator endpoints", "HTTP/JSON")
+    Rel(clientApp, apiGateway, "Calls customer API (Idempotency-Key)", "HTTPS / JSON")
+    Rel(backoffice, apiGateway, "Calls operator API", "HTTPS / JSON")
+    Rel(apiGateway, redis, "Checks/updates rate-limit counters", "RESP")
+    Rel(apiGateway, clientBff, "Routes /api/client/* (post rate-limit)", "HTTP/JSON")
+    Rel(apiGateway, backofficeBff, "Routes /api/backoffice/* (post rate-limit)", "HTTP/JSON")
 
     Rel(clientBff, keycloak, "Caches JWKS & client-bff M2M token (short refresh)", "OIDC / Client Credentials")
     Rel(clientBff, auth, "Reads/updates mutable user profile", "HTTP/JSON")
@@ -77,6 +81,7 @@ C4Container
     Rel(orchestrator, kibana, "Ships structured JSON logs (no PII)", "HTTP / Log Shipper")
     Rel(ledger, kibana, "Ships structured JSON logs (no PII)", "HTTP / Log Shipper")
     Rel(reconciler, kibana, "Ships structured JSON logs (no PII)", "HTTP / Log Shipper")
+    Rel(apiGateway, kibana, "Ships access & 429 rate-limit logs", "HTTP / Log Shipper")
     Rel(clientBff, kibana, "Ships structured JSON logs (no PII)", "HTTP / Log Shipper")
     Rel(backofficeBff, kibana, "Ships structured JSON logs (no PII)", "HTTP / Log Shipper")
     Rel(config, kibana, "Ships structured JSON logs (no PII)", "HTTP / Log Shipper")

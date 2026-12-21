@@ -71,6 +71,7 @@ $expectedDirs = @(
     'tests/integration'
     'tests/load-and-chaos'
     'infra'
+    'infra/api-gateway'
     'infra/keycloak'
     'infra/localstack'
     'infra/mock-provider'

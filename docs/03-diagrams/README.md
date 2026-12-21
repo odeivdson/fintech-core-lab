@@ -41,6 +41,7 @@ C4Container
         Container(clientApp, "client-app", "Web App (TBD)", "Simple, friendly customer dashboard for transfers and balances.")
         Container(backoffice, "backoffice-web", "Web App (TBD)", "Operator console for business parameters, reconciliation, and drift/DLQ monitoring.")
 
+        Container(apiGateway, "api-gateway", "Edge Gateway (TBD)", "Enforces Redis-backed rate limiting (429), CORS, request limits, and routes traffic to split BFFs.")
         Container(clientBff, "client-bff", "NestJS (TypeScript)", "Customer BFF (customer role only) aggregating payments, ledger reads, and profile.")
         Container(backofficeBff, "backoffice-bff", "NestJS (TypeScript)", "Operator BFF (operator role only) aggregating config, reconciliation, and audit views.")
         Container(keycloak, "Keycloak (OAuth2 / OIDC)", "Identity Provider (v26)", "Issues JWTs for customers, operators (PKCE), and M2M service accounts (Client Credentials).")
@@ -66,8 +67,11 @@ C4Container
 
     Rel(clientApp, keycloak, "Authenticates (PKCE - customer role)", "OIDC / HTTPS")
     Rel(backoffice, keycloak, "Authenticates (PKCE - operator role)", "OIDC / HTTPS")
-    Rel(clientApp, clientBff, "Calls customer endpoints (Idempotency-Key)", "HTTP/JSON")
-    Rel(backoffice, backofficeBff, "Calls operator endpoints", "HTTP/JSON")
+    Rel(clientApp, apiGateway, "Calls customer API (Idempotency-Key)", "HTTPS / JSON")
+    Rel(backoffice, apiGateway, "Calls operator API", "HTTPS / JSON")
+    Rel(apiGateway, redis, "Checks/updates rate-limit counters", "RESP")
+    Rel(apiGateway, clientBff, "Routes /api/client/* (post rate-limit)", "HTTP/JSON")
+    Rel(apiGateway, backofficeBff, "Routes /api/backoffice/* (post rate-limit)", "HTTP/JSON")
 
     Rel(clientBff, keycloak, "Caches JWKS & client-bff M2M token (short refresh)", "OIDC / Client Credentials")
     Rel(clientBff, auth, "Reads/updates mutable user profile", "HTTP/JSON")
@@ -110,6 +114,7 @@ C4Container
     Rel(orchestrator, kibana, "Ships structured JSON logs (no PII)", "HTTP / Log Shipper")
     Rel(ledger, kibana, "Ships structured JSON logs (no PII)", "HTTP / Log Shipper")
     Rel(reconciler, kibana, "Ships structured JSON logs (no PII)", "HTTP / Log Shipper")
+    Rel(apiGateway, kibana, "Ships access & 429 rate-limit logs", "HTTP / Log Shipper")
     Rel(clientBff, kibana, "Ships structured JSON logs (no PII)", "HTTP / Log Shipper")
     Rel(backofficeBff, kibana, "Ships structured JSON logs (no PII)", "HTTP / Log Shipper")
     Rel(config, kibana, "Ships structured JSON logs (no PII)", "HTTP / Log Shipper")
@@ -124,6 +129,7 @@ C4Container
 sequenceDiagram
     autonumber
     actor C as Client (client-app)
+    participant G as api-gateway (Rate Limit)
     participant B as client-bff
     participant O as payment-orchestrator
     participant I as Idempotency Store (Redis/Mongo)
@@ -133,13 +139,15 @@ sequenceDiagram
 
     rect rgb(255, 235, 235)
         Note over C,P: Scenario A — WITHOUT Idempotency Key (Double Debit Risk)
-        C->>B: POST /transfers (amount 100)
+        C->>G: POST /transfers (amount 100)
+        G->>B: Forward (within quota)
         B->>O: POST /transfers (amount 100)
         O->>L: Debit source account (100)
         L-->>O: 201 Created (entry-1)
         O->>P: Submit settlement
         P--xO: Network timeout (but provider settled!)
-        C->>B: Retry POST /transfers (amount 100)
+        C->>G: Retry POST /transfers (amount 100)
+        G->>B: Forward (within quota)
         B->>O: Retry POST /transfers (amount 100)
         O->>L: Debit source account AGAIN (100)
         L-->>O: 201 Created (entry-2 - DOUBLE DEBIT!)
@@ -147,7 +155,8 @@ sequenceDiagram
 
     rect rgb(232, 245, 233)
         Note over C,R: Scenario B — WITH Idempotency Key + Async Reconciliation (Retry-Safe)
-        C->>B: POST /transfers (Idempotency-Key: K1, amount 100)
+        C->>G: POST /transfers (Idempotency-Key: K1, amount 100)
+        G->>B: Forward (within quota)
         B->>O: Forward transfer + Idempotency-Key: K1
         O->>I: Reserve K1 (payload hash)
         I-->>O: OK (new operation)
@@ -156,12 +165,14 @@ sequenceDiagram
         O->>P: Submit settlement (K1)
         P--xO: Network timeout
         O->>O: Transition state to UNKNOWN_PENDING_RECONCILIATION
-        C->>B: Retry POST /transfers (Idempotency-Key: K1, amount 100)
+        C->>G: Retry POST /transfers (Idempotency-Key: K1, amount 100)
+        G->>B: Forward (within quota)
         B->>O: Forward retry + Idempotency-Key: K1
         O->>I: Lookup K1
         I-->>O: K1 already exists (same payload)
         O-->>B: 202 Accepted (existing transfer / no duplicate debit)
-        B-->>C: 202 Accepted (pending reconciliation status)
+        B-->>G: 202 Accepted (pending reconciliation status)
+        G-->>C: 202 Accepted (pending reconciliation status)
 
         Note over R,L: Asynchronous Resolution (reconciliation-worker)
         R->>P: Query status for transfer / K1
