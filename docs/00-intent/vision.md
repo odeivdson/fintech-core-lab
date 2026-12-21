@@ -43,7 +43,7 @@ The goal of **`fintech-core-lab`** is to model, incrementally implement, and val
 - Resilience strategy featuring bounded `timeout`, *retry* with backoff, Circuit Breaker, and **DLQ** routing.
 - Asynchronous reconciliation against a simulated external provider with drift detection.
 - Centralized authentication via **Keycloak (OAuth2/OIDC)** for human accounts (`customer`/`operator` with PKCE) and M2M service accounts, paired with `auth-api` as the mutable profile/audit adapter (`INV-10`).
-- Business parameterization API (`config-api`), edge aggregation (`bff-api`), simple customer dashboard (`client-app`), and operator console (`backoffice-web`).
+- Business parameterization API (`config-api`), split edge BFFs (`client-bff` & `backoffice-bff` in NestJS), simple customer dashboard (`client-app`), and operator console (`backoffice-web`).
 - Structured observability with **Elasticsearch + Kibana** and local AWS emulation via **LocalStack**.
 - Automated unit, integration (**xUnit**), E2E UI (**Cypress**), load, and fault-injection (**NBomber**) tests.
 - Living docs-as-code artifacts (ADRs, C4/sequence diagrams, trade-offs, tech debt, BLUF and STAR reports).

@@ -6,7 +6,7 @@ Describe what changed and why (keep scope focused on a single concern).
 
 - **ADR(s):** (e.g., `ADR-0001`, `N/A`)
 - **Invariants checked:** (e.g., `INV-01`, `INV-02`, `INV-04`, `INV-09`, `INV-10`)
-- **Contracts touched:** (e.g., `contracts/openapi/bff-api.yaml`, `contracts/asyncapi/fintech-events.yaml`, `None`)
+- **Contracts touched:** (e.g., `contracts/openapi/client-bff.yaml`, `contracts/asyncapi/fintech-events.yaml`, `None`)
 
 ## Verification & Evidence
 

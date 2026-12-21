@@ -1,6 +1,6 @@
 # HTTP Error & Idempotency Response Contract
 
-All HTTP APIs (`bff-api`, `payment-orchestrator`, `ledger-api`, `config-api`, `auth-api`) standardize error responses on **RFC 9457 (`application/problem+json`)**.
+All HTTP APIs (`client-bff`, `backoffice-bff`, `payment-orchestrator`, `ledger-api`, `config-api`, `auth-api`) standardize error responses on **RFC 9457 (`application/problem+json`)**.
 
 ## Problem Details Schema
 

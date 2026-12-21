@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
-  title: fintech-core-lab — BFF Edge API
+  title: fintech-core-lab — Customer Edge BFF (`client-bff`)
   version: 0.1.0
-  description: Starter contract for client-app and backoffice-web communication via bff-api (RFC 9457 errors, Idempotency-Key required on mutations).
+  description: Starter contract for client-app communication via client-bff (customer role only, RFC 9457 errors, Idempotency-Key required on mutations).
 servers:
   - url: http://localhost:5000/api/v1
     description: Local lab placeholder

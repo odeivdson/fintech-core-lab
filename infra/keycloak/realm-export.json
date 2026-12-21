@@ -43,14 +43,24 @@
       "attributes": { "pkce.code.challenge.method": "S256" }
     },
     {
-      "clientId": "bff-api",
-      "name": "Edge BFF (Dedicated Service Account)",
+      "clientId": "client-bff",
+      "name": "Customer Edge BFF (Dedicated Service Account)",
       "enabled": true,
       "publicClient": false,
       "serviceAccountsEnabled": true,
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
-      "defaultClientScopes": ["payments:write", "ledger:read", "config:read", "config:write", "reconciliation:read", "profiles:read"]
+      "defaultClientScopes": ["payments:write", "ledger:read", "profiles:read"]
+    },
+    {
+      "clientId": "backoffice-bff",
+      "name": "Operator Edge BFF (Dedicated Service Account)",
+      "enabled": true,
+      "publicClient": false,
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "defaultClientScopes": ["config:read", "config:write", "reconciliation:read", "ledger:read", "profiles:read"]
     },
     {
       "clientId": "payment-orchestrator",

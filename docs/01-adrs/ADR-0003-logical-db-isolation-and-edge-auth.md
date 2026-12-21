@@ -6,7 +6,7 @@
 
 ## Context
 
-`fintech-core-lab` hosts multiple backend services (`ledger-api`, `payment-orchestrator`, `reconciliation-worker`, `auth-api`, `config-api`, `bff-api`) plus two frontend apps (`client-app`, `backoffice-web`).
+`fintech-core-lab` hosts multiple backend services (`ledger-api`, `payment-orchestrator`, `reconciliation-worker`, `auth-api`, `config-api`, `client-bff`, `backoffice-bff`) plus two frontend apps (`client-app`, `backoffice-web`).
 
 Sharing a single MongoDB database/collection namespace across services creates the *shared database anti-pattern* and weakens service boundaries. Likewise, exposing internal services directly to UI apps couples clients to internal schemas and auth policies.
 
@@ -21,12 +21,12 @@ Sharing a single MongoDB database/collection namespace across services creates t
    Cross-service reads/writes directly against another service's database are **prohibited**. All cross-service access goes through HTTP APIs or Kafka events.
 2. **Edge BFF + Centralized Keycloak OAuth2/OIDC Auth with Local Token Caching:**
    - **Keycloak** (realm `fintech-core-lab`, `infra/keycloak/realm-export.json`) is the single authentication source for both human accounts (`customer` / `operator` via Authorization Code + PKCE) and M2M `service` accounts (Client Credentials flow).
-   - **Client → BFF:** `client-app` and `backoffice-web` authenticate against Keycloak and send the JWT to `bff-api` (**NestJS**), which validates signature/claims/scopes against Keycloak **JWKS** (cached in local memory). UIs never call internal services directly.
+   - **Client → BFF (split edge BFFs):** `client-app` authenticates at Keycloak (`customer` role) and talks **exclusively** to `client-bff` (**NestJS**); `backoffice-web` authenticates at Keycloak (`operator` role) and talks **exclusively** to `backoffice-bff` (**NestJS**). Each BFF validates JWTs via locally cached **JWKS** and holds **only** the least-privilege M2M scopes for its audience — eliminating confused-deputy risk between customer and operator APIs.
    - **Service → Service (M2M — dedicated per-service auth):** Every service owns a **dedicated** Keycloak `service_account` client (`clientId` + credentials — **no shared service accounts**) with least-privilege scopes/audiences for the specific downstream APIs it calls (e.g., `ledger:write`, `ledger:read`, `config:read`, `payments:write`, `reconciliation:read`). Calling services must never reuse or forward an unrelated client's credentials.
    - **In-memory token caching & short refresh cycle:** Each service caches its own M2M access token in **local memory** (never calling Keycloak per request), uses a single-flight guard against concurrent refresh stampedes, and proactively refreshes before expiry on a short lifetime cycle (e.g., refresh at ~80% of `expires_in` or when remaining TTL is low). On `401`, it performs one forced refresh before failing.
    - **Trade-off accepted:** Keeping M2M tokens short-lived and in-memory eliminates per-call Keycloak latency and Redis dependency; revocation propagation takes up to the token's short TTL.
    - `auth-api` acts strictly as the **profile & identity-audit adapter** isolating mutable PII in `auth_db` (`INV-10` / `ADR-0004`) — it does **not** reimplement custom password or JWT signing.
-3. **`reconciliation-worker` Read API:** `reconciliation-worker` exposes lightweight read-only HTTP endpoints for reconciliation runs and drift views consumed by `bff-api` (never sharing `reconciliation_db`).
+3. **`reconciliation-worker` Read API:** `reconciliation-worker` exposes lightweight read-only HTTP endpoints for reconciliation runs and drift views consumed by `backoffice-bff` (never sharing `reconciliation_db`).
 
 ## Alternatives Considered
 

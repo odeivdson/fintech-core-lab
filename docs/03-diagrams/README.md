@@ -41,14 +41,15 @@ C4Container
         Container(clientApp, "client-app", "Web App (TBD)", "Simple, friendly customer dashboard for transfers and balances.")
         Container(backoffice, "backoffice-web", "Web App (TBD)", "Operator console for business parameters, reconciliation, and drift/DLQ monitoring.")
 
-        Container(bff, "bff-api", "NestJS (TypeScript)", "Backend-for-Frontend authenticating via Keycloak and aggregating internal .NET services.")
+        Container(clientBff, "client-bff", "NestJS (TypeScript)", "Customer BFF (customer role only) aggregating payments, ledger reads, and profile.")
+        Container(backofficeBff, "backoffice-bff", "NestJS (TypeScript)", "Operator BFF (operator role only) aggregating config, reconciliation, and audit views.")
         Container(keycloak, "Keycloak (OAuth2 / OIDC)", "Identity Provider (v26)", "Issues JWTs for customers, operators (PKCE), and M2M service accounts (Client Credentials).")
         Container(auth, "auth-api", ".NET 10 Web API", "Identity profile & audit adapter isolating mutable PII in auth_db (INV-10 / ADR-0004).")
         Container(config, "config-api", ".NET 10 Web API", "Versioned business parameters (limits, fees, feature flags, retry budgets, reconciliation windows).")
 
         Container(orchestrator, "payment-orchestrator", ".NET 10 Web API / Worker", "Orchestrates transfer lifecycle, idempotency, Outbox relay, retries, and ambiguous states.")
         Container(ledger, "ledger-api", ".NET 10 Web API", "Guardian of the immutable append-only double-entry ledger and compensating reversals.")
-        Container(reconciler, "reconciliation-worker", ".NET 10 Worker + Read API", "Reconciles pending transfers, detects drift, and exposes read-only reconciliation views for bff-api.")
+        Container(reconciler, "reconciliation-worker", ".NET 10 Worker + Read API", "Reconciles pending transfers, detects drift, and exposes read-only reconciliation views for backoffice-bff.")
 
         ContainerDb(mongo, "MongoDB (Logical DB-per-Service)", "ledger_db · payments_db · auth_db · config_db · reconciliation_db", "Isolated logical databases per service on a shared local MongoDB instance (ADR-0003).")
         ContainerDb(redis, "Redis", "Cache / Locks", "Fast Idempotency Key lookup, config cache, and token revocation cache.")
@@ -65,15 +66,19 @@ C4Container
 
     Rel(clientApp, keycloak, "Authenticates (PKCE - customer role)", "OIDC / HTTPS")
     Rel(backoffice, keycloak, "Authenticates (PKCE - operator role)", "OIDC / HTTPS")
-    Rel(clientApp, bff, "Calls customer endpoints (Idempotency-Key)", "HTTP/JSON")
-    Rel(backoffice, bff, "Calls operator endpoints", "HTTP/JSON")
+    Rel(clientApp, clientBff, "Calls customer endpoints (Idempotency-Key)", "HTTP/JSON")
+    Rel(backoffice, backofficeBff, "Calls operator endpoints", "HTTP/JSON")
 
-    Rel(bff, keycloak, "Caches JWKS & M2M token in memory (short refresh)", "OIDC / Client Credentials")
-    Rel(bff, auth, "Reads/updates mutable user profile", "HTTP/JSON")
-    Rel(bff, orchestrator, "POST /transfers & status", "HTTP/JSON")
-    Rel(bff, ledger, "Reads statements & balances", "HTTP/JSON")
-    Rel(bff, config, "Reads/updates parameters", "HTTP/JSON")
-    Rel(bff, reconciler, "Reads reconciliation & drift views (Read API)", "HTTP/JSON")
+    Rel(clientBff, keycloak, "Caches JWKS & client-bff M2M token (short refresh)", "OIDC / Client Credentials")
+    Rel(clientBff, auth, "Reads/updates mutable user profile", "HTTP/JSON")
+    Rel(clientBff, orchestrator, "POST /transfers & status", "HTTP/JSON")
+    Rel(clientBff, ledger, "Reads own statements & balances", "HTTP/JSON")
+
+    Rel(backofficeBff, keycloak, "Caches JWKS & backoffice-bff M2M token (short refresh)", "OIDC / Client Credentials")
+    Rel(backofficeBff, auth, "Reads profiles (operator scope)", "HTTP/JSON")
+    Rel(backofficeBff, config, "Reads/updates parameters", "HTTP/JSON")
+    Rel(backofficeBff, reconciler, "Reads reconciliation & drift views (Read API)", "HTTP/JSON")
+    Rel(backofficeBff, ledger, "Reads audit entries & balances", "HTTP/JSON")
 
     Rel(orchestrator, keycloak, "Caches M2M token in memory (short refresh)", "OAuth2 Client Credentials")
     Rel(orchestrator, redis, "Checks/reserves fast key", "RESP")
@@ -105,7 +110,8 @@ C4Container
     Rel(orchestrator, kibana, "Ships structured JSON logs (no PII)", "HTTP / Log Shipper")
     Rel(ledger, kibana, "Ships structured JSON logs (no PII)", "HTTP / Log Shipper")
     Rel(reconciler, kibana, "Ships structured JSON logs (no PII)", "HTTP / Log Shipper")
-    Rel(bff, kibana, "Ships structured JSON logs (no PII)", "HTTP / Log Shipper")
+    Rel(clientBff, kibana, "Ships structured JSON logs (no PII)", "HTTP / Log Shipper")
+    Rel(backofficeBff, kibana, "Ships structured JSON logs (no PII)", "HTTP / Log Shipper")
     Rel(config, kibana, "Ships structured JSON logs (no PII)", "HTTP / Log Shipper")
     Rel(auth, kibana, "Ships structured JSON logs (no PII)", "HTTP / Log Shipper")
 ```
@@ -118,7 +124,7 @@ C4Container
 sequenceDiagram
     autonumber
     actor C as Client (client-app)
-    participant B as bff-api
+    participant B as client-bff
     participant O as payment-orchestrator
     participant I as Idempotency Store (Redis/Mongo)
     participant L as ledger-api

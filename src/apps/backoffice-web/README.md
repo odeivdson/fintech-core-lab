@@ -4,7 +4,7 @@
 
 ## Planned Responsibilities
 
-- Authenticate via `auth-api` (operator role/scopes) and communicate exclusively through `bff-api`.
+- Authenticate via **Keycloak** (`operator` role, PKCE) and communicate exclusively through `backoffice-bff`.
 - Manage versioned parameters through `config-api` (limits, fees, feature flags, reconciliation window).
 - Provide operator views for `UNKNOWN_PENDING_RECONCILIATION` transfers, detected drift exceptions, audit trails, and links to Kibana dashboards.
 

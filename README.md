@@ -36,7 +36,7 @@ Distributed financial systems fail in silent and costly ways: networks partition
 ## 4-Phase Roadmap
 
 - [ ] **Phase 1 — Ledger, invariants, and foundations:** Domain modeling, accounting invariants, chart of accounts, base event contracts, `building-blocks/contracts`, `ledger-api` (double-entry + Outbox), and logical MongoDB DB-per-service setup (`ADR-0001`–`ADR-0003`).
-- [ ] **Phase 2 — Orchestration, idempotency, auth, config, and resilience:** `payment-orchestrator`, **Keycloak** realm (`customer`/`operator`/`service`), `auth-api` (profile/audit adapter), `config-api`, `bff-api` (**NestJS** + Keycloak), persistent `Idempotency Key`, Outbox relay, retry/Circuit Breaker, Kafka DLQ, `mock-provider`, LocalStack init, Elasticsearch/Kibana logging, and **xUnit** + **NBomber** suites.
+- [ ] **Phase 2 — Orchestration, idempotency, auth, config, and resilience:** `payment-orchestrator`, **Keycloak** realm (`customer`/`operator`/`service`), `auth-api` (profile/audit adapter), `config-api`, `client-bff` & `backoffice-bff` (**NestJS** + Keycloak), persistent `Idempotency Key`, Outbox relay, retry/Circuit Breaker, Kafka DLQ, `mock-provider`, LocalStack init, Elasticsearch/Kibana logging, and **xUnit** + **NBomber** suites.
 - [ ] **Phase 3 — Reconciliation, drift handling, and UIs:** `reconciliation-worker` (worker + read API), discrepancy/drift classification, S3 report archiving, `client-app`, `backoffice-web`, and **Cypress** E2E suites.
 - [ ] **Phase 4 — Architecture Review Board (ARB) simulation, BLUF, and STAR:** Full technical architecture defense, trade-off review, paying down priority tech debt, and executive (BLUF) + impact (STAR) reports.
 
@@ -44,7 +44,7 @@ Distributed financial systems fail in silent and costly ways: networks partition
 
 ## Reference Stack
 
-- **Backend Runtime:** .NET 10 LTS (C#) for core services · **NestJS (TypeScript / Node.js)** for `bff-api`
+- **Backend Runtime:** .NET 10 LTS (C#) for core services · **NestJS (TypeScript / Node.js)** for `client-bff` and `backoffice-bff`
 - **Storage:** MongoDB (document store / append-only ledger)
 - **Cache & Locks / Fast Idempotency:** Redis
 - **Messaging:** Apache Kafka (KRaft mode)
@@ -85,7 +85,8 @@ fintech-core-lab/
 │   │   └── client-app/
 │   ├── services/          # Independent backend services (Hexagonal Architecture)
 │   │   ├── auth-api/
-│   │   ├── bff-api/
+│   │   ├── backoffice-bff/
+│   │   ├── client-bff/
 │   │   ├── config-api/
 │   │   ├── ledger-api/
 │   │   ├── payment-orchestrator/

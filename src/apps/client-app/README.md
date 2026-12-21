@@ -4,7 +4,7 @@
 
 ## Planned Responsibilities
 
-- Authenticate via `auth-api` (user/client account) and communicate exclusively through `bff-api`.
+- Authenticate via **Keycloak** (`customer` role, PKCE) and communicate exclusively through `client-bff`.
 - Submit transfers with client-generated `Idempotency-Key` and safe retry UX.
 - Display clear states (`INITIATED`, `RESERVED`, `SETTLED`, `FAILED`, `REVERSED`, and pending reconciliation notices when `UNKNOWN_PENDING_RECONCILIATION`).
 
