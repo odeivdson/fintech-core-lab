@@ -9,3 +9,4 @@ Use [`../templates/adr-template.md`](../templates/adr-template.md) to author new
 | [ADR-0002](ADR-0002-transactional-outbox-and-messaging-boundary.md) | Transactional Outbox pattern and messaging boundary (Kafka vs. LocalStack) | `Accepted` | 2026-12-20 |
 | [ADR-0003](ADR-0003-logical-db-isolation-and-edge-auth.md) | Logical database-per-service isolation and edge/M2M auth model | `Accepted` | 2026-12-20 |
 | [ADR-0004](ADR-0004-concurrency-guard-and-pii-separation.md) | Concurrency guard (double-spend) and PII separation in immutable stores | `Accepted` | 2026-12-20 |
+| [ADR-0005](ADR-0005-polyglot-persistence-postgres-and-mongodb.md) | Polyglot persistence: PostgreSQL 17 for financial core, MongoDB 8.0 for flexible documents | `Accepted` | 2026-12-21 |

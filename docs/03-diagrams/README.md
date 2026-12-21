@@ -53,7 +53,8 @@ C4Container
         Container(reconciler, "reconciliation-worker", ".NET 10 Worker + Read API", "Reconciles pending transfers, detects drift, and exposes read-only reconciliation views for backoffice-bff.")
         Container(notifier, "notification-worker", ".NET 10 Worker", "Consumes domain events and dispatches idempotent outbound notifications via LocalStack SNS/SQS.")
 
-        ContainerDb(mongo, "MongoDB (Logical DB-per-Service)", "ledger_db · payments_db · auth_db · config_db · reconciliation_db · notifications_db", "Isolated logical databases per service on a shared local MongoDB instance (ADR-0003).")
+        ContainerDb(postgres, "PostgreSQL 17 (Financial Core)", "ledger_db · payments_db", "ACID transactions, DB-enforced append-only ledger, account_guards, and Outbox (ADR-0005).")
+        ContainerDb(mongo, "MongoDB 8.0 (Flexible Docs)", "auth_db · config_db · reconciliation_db · notifications_db", "Isolated logical document databases per service (ADR-0003 / ADR-0005).")
         ContainerDb(redis, "Redis", "Cache / Locks", "Fast Idempotency Key lookup, config cache, and token revocation cache.")
         ContainerQueue(kafka, "Apache Kafka (KRaft)", "Event Streaming + DLQ", "Domain event backbone and dead-letter topics (ADR-0002).")
         Container(localstack, "AWS LocalStack", "S3 · Secrets · SNS/SQS", "Report archiving (S3), startup config/secrets (Secrets Manager), and outbound edge notifications (SNS/SQS).")
@@ -87,14 +88,14 @@ C4Container
 
     Rel(orchestrator, keycloak, "Caches M2M token in memory (short refresh)", "OAuth2 Client Credentials")
     Rel(orchestrator, redis, "Checks/reserves fast key", "RESP")
-    Rel(orchestrator, mongo, "Persists transfer state & Outbox (payments_db)", "Mongo Driver")
+    Rel(orchestrator, postgres, "Persists transfer state & Outbox (payments_db)", "Npgsql")
     Rel(orchestrator, ledger, "Posts entry / compensation", "HTTP/JSON")
     Rel(orchestrator, config, "Reads limits & retry budgets", "HTTP/JSON")
     Rel(orchestrator, provider, "Submits external settlement", "HTTP/JSON")
     Rel(orchestrator, kafka, "Publishes events via Outbox & routes failures to DLQ", "Kafka Protocol")
     Rel(orchestrator, localstack, "Reads secrets & emits edge notifications", "AWS SDK (Secrets/SNS/SQS)")
 
-    Rel(ledger, mongo, "Appends Journal Entry & Outbox (ledger_db)", "Mongo Driver")
+    Rel(ledger, postgres, "Appends Journal Entry & Outbox (ledger_db)", "Npgsql")
     Rel(ledger, kafka, "Publishes ledger.journal_entry.posted", "Kafka Protocol")
 
     Rel(reconciler, keycloak, "Caches M2M token in memory (short refresh)", "OAuth2 Client Credentials")
