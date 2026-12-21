@@ -10,6 +10,15 @@
       { "name": "service", "description": "Machine-to-machine service account role for internal API calls" }
     ]
   },
+  "clientScopes": [
+    { "name": "ledger:read", "protocol": "openid-connect", "description": "Read journal entries and derived balances" },
+    { "name": "ledger:write", "protocol": "openid-connect", "description": "Append journal entries and compensating reversals" },
+    { "name": "payments:write", "protocol": "openid-connect", "description": "Submit and query transfers in payment-orchestrator" },
+    { "name": "config:read", "protocol": "openid-connect", "description": "Read active business parameters" },
+    { "name": "config:write", "protocol": "openid-connect", "description": "Update versioned business parameters" },
+    { "name": "reconciliation:read", "protocol": "openid-connect", "description": "Query reconciliation runs and drift exceptions" },
+    { "name": "profiles:read", "protocol": "openid-connect", "description": "Read/manage mutable user profiles via auth-api" }
+  ],
   "clients": [
     {
       "clientId": "client-app",
@@ -35,30 +44,33 @@
     },
     {
       "clientId": "bff-api",
-      "name": "Edge BFF (Service Account)",
+      "name": "Edge BFF (Dedicated Service Account)",
       "enabled": true,
       "publicClient": false,
       "serviceAccountsEnabled": true,
       "standardFlowEnabled": false,
-      "directAccessGrantsEnabled": false
+      "directAccessGrantsEnabled": false,
+      "defaultClientScopes": ["payments:write", "ledger:read", "config:read", "config:write", "reconciliation:read", "profiles:read"]
     },
     {
       "clientId": "payment-orchestrator",
-      "name": "Payment Orchestrator (Service Account)",
+      "name": "Payment Orchestrator (Dedicated Service Account)",
       "enabled": true,
       "publicClient": false,
       "serviceAccountsEnabled": true,
       "standardFlowEnabled": false,
-      "directAccessGrantsEnabled": false
+      "directAccessGrantsEnabled": false,
+      "defaultClientScopes": ["ledger:write", "ledger:read", "config:read"]
     },
     {
       "clientId": "reconciliation-worker",
-      "name": "Reconciliation Worker (Service Account)",
+      "name": "Reconciliation Worker (Dedicated Service Account)",
       "enabled": true,
       "publicClient": false,
       "serviceAccountsEnabled": true,
       "standardFlowEnabled": false,
-      "directAccessGrantsEnabled": false
+      "directAccessGrantsEnabled": false,
+      "defaultClientScopes": ["ledger:read", "ledger:write", "config:read"]
     }
   ]
 }
