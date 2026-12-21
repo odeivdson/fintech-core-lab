@@ -4,6 +4,9 @@
 ![Stack](https://img.shields.io/badge/Stack-.NET%2010%20%C2%B7%20NestJS%20%C2%B7%20Kafka%20%C2%B7%20MongoDB%20%C2%B7%20Redis%20%C2%B7%20Keycloak%20%C2%B7%20Kibana%20%C2%B7%20LocalStack-512BD4)
 ![Docs](https://img.shields.io/badge/Docs-Docs--as--Code-2E8B57)
 ![Architecture](https://img.shields.io/badge/Architecture-Hexagonal%20%C2%B7%20DDD-orange)
+[![Docs & Structure CI](https://github.com/odeivdson/fintech-core-lab/actions/workflows/docs-ci.yml/badge.svg)](https://github.com/odeivdson/fintech-core-lab/actions/workflows/docs-ci.yml)
+[![Secret Scanning CI](https://github.com/odeivdson/fintech-core-lab/actions/workflows/security-ci.yml/badge.svg)](https://github.com/odeivdson/fintech-core-lab/actions/workflows/security-ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 A public distributed financial architecture laboratory focused on **immutable double-entry ledgers**, **end-to-end idempotency**, **fault resilience**, **asynchronous reconciliation**, and technical defense in an **Architecture Review Board (ARB)**.
 
