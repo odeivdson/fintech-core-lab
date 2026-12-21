@@ -17,7 +17,7 @@ Two architectural risks emerged during the Milestone 0 audit:
 2. **Strict Messaging Boundary:**
    - **Apache Kafka (KRaft)** is the **sole internal domain event backbone** and DLQ mechanism (see [`event-catalog.md`](../02-modeling/event-catalog.md)).
    - **LocalStack (`SNS`/`SQS`)** is restricted to **outbound edge notifications and simulated AWS integrations**.
-   - **LocalStack (`S3` / `Secrets Manager`)** is used for report archiving and local secret retrieval patterns.
+   - **LocalStack (`S3` / `Secrets Manager`)** is used for report archiving and centralized **startup configuration & secret retrieval**. Every internal service loads its JSON config from `fintech-lab/<service-name>/config` **once at startup** (fail-fast if missing or malformed) and never logs secret values (`INV-10`).
 
 ## Alternatives Considered
 
