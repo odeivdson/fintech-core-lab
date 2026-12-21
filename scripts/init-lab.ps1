@@ -77,6 +77,7 @@ $expectedDirs = @(
     'infra/keycloak'
     'infra/localstack'
     'infra/mock-provider'
+    'infra/postgres'
     'scripts'
 )
 

@@ -1,7 +1,7 @@
 # fintech-core-lab
 
 ![Status](https://img.shields.io/badge/Status-In%20Progress-blue)
-![Stack](https://img.shields.io/badge/Stack-.NET%2010%20%C2%B7%20NestJS%20%C2%B7%20Kafka%20%C2%B7%20MongoDB%20%C2%B7%20Redis%20%C2%B7%20Keycloak%20%C2%B7%20Kibana%20%C2%B7%20LocalStack-512BD4)
+![Stack](https://img.shields.io/badge/Stack-.NET%2010%20%C2%B7%20NestJS%20%C2%B7%20Kafka%20%C2%B7%20PostgreSQL%20%C2%B7%20MongoDB%20%C2%B7%20Redis%20%C2%B7%20Keycloak%20%C2%B7%20Kibana%20%C2%B7%20LocalStack-512BD4)
 ![Docs](https://img.shields.io/badge/Docs-Docs--as--Code-2E8B57)
 ![Architecture](https://img.shields.io/badge/Architecture-Hexagonal%20%C2%B7%20DDD-orange)
 [![Docs & Structure CI](https://github.com/odeivdson/fintech-core-lab/actions/workflows/docs-ci.yml/badge.svg)](https://github.com/odeivdson/fintech-core-lab/actions/workflows/docs-ci.yml)
@@ -48,7 +48,7 @@ Distributed financial systems fail in silent and costly ways: networks partition
 ## Reference Stack
 
 - **Backend Runtime:** .NET 10 LTS (C#) for core services · **NestJS (TypeScript / Node.js)** for `client-bff` and `backoffice-bff`
-- **Storage:** MongoDB (document store / append-only ledger)
+- **Storage (Polyglot — [ADR-0005](docs/01-adrs/ADR-0005-polyglot-persistence-postgres-and-mongodb.md)):** **PostgreSQL 17** (`ledger_db`, `payments_db`) · **MongoDB 8.0** (`config_db`, `reconciliation_db`, `notifications_db`, `auth_db`)
 - **Cache & Locks / Fast Idempotency:** Redis
 - **Messaging:** Apache Kafka (KRaft mode)
 - **Edge & Rate Limiting:** Kong 3.9 Gateway (`infra/api-gateway/kong.yml`, DB-less + Redis-backed `429` rate limiting) in front of split BFFs

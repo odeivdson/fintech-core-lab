@@ -73,6 +73,7 @@ expected_dirs=(
   "infra/keycloak"
   "infra/localstack"
   "infra/mock-provider"
+  "infra/postgres"
   "scripts"
 )
 
