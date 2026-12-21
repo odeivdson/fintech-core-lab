@@ -23,7 +23,7 @@ C4Container
         ContainerDb(mongo, "MongoDB (Logical DB-per-Service)", "ledger_db · payments_db · auth_db · config_db · reconciliation_db · notifications_db", "Isolated logical databases per service on a shared local MongoDB instance (ADR-0003).")
         ContainerDb(redis, "Redis", "Cache / Locks", "Fast Idempotency Key lookup, config cache, and token revocation cache.")
         ContainerQueue(kafka, "Apache Kafka (KRaft)", "Event Streaming + DLQ", "Domain event backbone and dead-letter topics (ADR-0002).")
-        Container(localstack, "AWS LocalStack", "S3 · Secrets · SNS/SQS", "Report archiving (S3), dev secrets, and outbound edge notifications (ADR-0002).")
+        Container(localstack, "AWS LocalStack", "S3 · Secrets · SNS/SQS", "Report archiving (S3), startup config/secrets (Secrets Manager), and outbound edge notifications (SNS/SQS).")
         Container(kibana, "Elasticsearch + Kibana", "Observability Stack", "Centralized structured log indexing and dashboards (profile: observability).")
     }
 
