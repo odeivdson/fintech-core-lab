@@ -15,7 +15,7 @@ Two subtle risks remain even with an immutable double-entry ledger (`ADR-0001`) 
 
 1. **Optimistic Concurrency Guard (`INV-09`):**
    - Each restricted account (`LIABILITY`, `FEE`) maintains a lightweight mutable **balance guard / version document** (`account_guards` in `ledger_db`) storing `availableMinorUnits` and `version`.
-   - Every debit against a restricted account executes inside an atomic MongoDB transaction alongside the append-only `Journal Entry` insertion, using a conditional update (`version == expectedVersion && availableMinorUnits >= debitAmount`).
+   - Every debit against a restricted account executes inside an atomic **PostgreSQL 17** transaction (`ledger_db`, per `ADR-0005`) alongside the append-only `Journal Entry` insertion, using a conditional update (`version = expected_version AND available_minor_units >= debit_amount`).
    - On version mismatch, the caller retries within a bounded budget; on insufficient funds, the command is rejected without mutating the ledger.
    - Note: `account_guards` is **never** the accounting source of truth — it is a concurrency serialization lock that can always be rebuilt from the append-only ledger (`INV-08`).
 2. **Zero Raw PII in Immutable Stores (`INV-10`):**

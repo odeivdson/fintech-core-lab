@@ -4,7 +4,7 @@ sequenceDiagram
     participant G as api-gateway (Rate Limit)
     participant B as client-bff
     participant O as payment-orchestrator
-    participant I as Idempotency Store (Redis/Mongo)
+    participant I as Idempotency Store (Redis/PostgreSQL)
     participant L as ledger-api
     participant P as External Provider (Simulated)
     participant R as reconciliation-worker

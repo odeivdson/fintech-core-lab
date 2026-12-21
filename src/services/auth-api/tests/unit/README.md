@@ -1,7 +1,7 @@
 # Unit Tests — `auth-api`
 
-Co-located **xUnit** unit tests for `auth-api` identity domain, claims policies, and token lifecycle rules (mocked stores).
+Co-located **xUnit** unit tests for `auth-api` mutable profile isolation, PII redaction (`INV-10`), and identity lifecycle audit events (mocked stores). Token issuance/lifecycle belongs to **Keycloak**.
 
 ## Scope
-- Principal types (`USER`, `OPERATOR`, `SERVICE_ACCOUNT`) and scope/role validation.
-- Token expiry, refresh, revocation rules, and ensuring zero raw secrets in logs.
+- Profile CRUD validation and opaque ID mapping (`principalId` ↔ profile record).
+- Identity audit event formatting ensuring zero raw PII or secrets (`INV-10`).
