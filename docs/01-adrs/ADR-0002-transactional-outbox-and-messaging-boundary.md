@@ -8,12 +8,12 @@
 
 Two architectural risks emerged during the Milestone 0 audit:
 
-1. **Dual-write risk:** Services (`payment-orchestrator`, `ledger-api`, `config-api`) must persist state in MongoDB **and** publish domain events to Kafka. Writing to both separately allows silent event loss if the process crashes between the database commit and the Kafka publish.
+1. **Dual-write risk:** Services (`payment-orchestrator`, `ledger-api`, `config-api`) must persist state in their primary database (PostgreSQL 17 or MongoDB 8.0 per `ADR-0005`) **and** publish domain events to Kafka. Writing to both separately allows silent event loss if the process crashes between the database commit and the Kafka publish.
 2. **Messaging overlap:** `infra/docker-compose.yml` provisions both **Apache Kafka** and **AWS LocalStack (SNS/SQS)**, creating ambiguity over which broker carries internal domain events.
 
 ## Decision
 
-1. **Transactional Outbox Pattern:** State mutations and their corresponding outgoing domain event records are written atomically inside the service's MongoDB database (to an `outbox_messages` collection using a single-document or multi-document session transaction). A lightweight Outbox relay publishes pending records to Kafka (`INV-05`) and marks them dispatched, guaranteeing at-least-once delivery. Consumers must remain idempotent (`INV-04`).
+1. **Transactional Outbox Pattern:** State mutations and their corresponding outgoing domain event records are written atomically inside the service's own database (`outbox_messages` table in PostgreSQL for `ledger-api`/`payment-orchestrator`; `outbox_messages` collection in MongoDB for `config-api` per `ADR-0005`). A lightweight Outbox relay publishes pending records to Kafka (`INV-05`) and marks them dispatched, guaranteeing at-least-once delivery. Consumers must remain idempotent (`INV-04`).
 2. **Strict Messaging Boundary:**
    - **Apache Kafka (KRaft)** is the **sole internal domain event backbone** and DLQ mechanism (see [`event-catalog.md`](../02-modeling/event-catalog.md)).
    - **LocalStack (`SNS`/`SQS`)** is restricted to **outbound edge notifications and simulated AWS integrations**.
@@ -25,12 +25,12 @@ Two architectural risks emerged during the Milestone 0 audit:
 | :--- | :--- | :--- | :--- |
 | Direct DB write + Kafka publish | Fewer moving parts initially. | Classic dual-write bug; silent event loss on crash or broker hiccup. | Violates financial reliability and `INV-05`. |
 | Use SQS/SNS for domain events too | Fewer Docker containers if Kafka were removed. | Loses Kafka replay, partition ordering, and consumer-group lab scenarios. | Core lab goals explicitly cover Kafka DLQ and replay. |
-| MongoDB Outbox + explicit Kafka vs. SNS/SQS boundary | Atomic commit with domain state; zero ambiguity between brokers. | Extra `outbox_messages` collection and relay loop. | **Chosen option.** |
+| Transactional Outbox + explicit Kafka vs. SNS/SQS boundary | Atomic commit with domain state; zero ambiguity between brokers. | Extra `outbox_messages` table/collection and relay loop. | **Chosen option.** |
 
 ## Consequences
 
 ### Positive
-- Eliminates silent event loss between MongoDB commits and Kafka publication.
+- Eliminates silent event loss between database commits and Kafka publication.
 - Keeps Kafka and LocalStack responsibilities crisp and auditable.
 
 ### Negative / Costs
@@ -42,4 +42,4 @@ Two architectural risks emerged during the Milestone 0 audit:
 
 ## Review Trigger
 
-Revisit when moving beyond a single-node lab cluster (e.g., evaluating Debezium / MongoDB Change Streams instead of polling relay).
+Revisit when moving beyond a single-node lab cluster (e.g., evaluating Debezium / CDC instead of polling relay).

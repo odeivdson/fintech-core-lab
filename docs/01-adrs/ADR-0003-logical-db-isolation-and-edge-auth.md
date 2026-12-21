@@ -8,11 +8,11 @@
 
 `fintech-core-lab` hosts multiple backend services (`ledger-api`, `payment-orchestrator`, `reconciliation-worker`, `auth-api`, `config-api`, `client-bff`, `backoffice-bff`) plus two frontend apps (`client-app`, `backoffice-web`).
 
-Sharing a single MongoDB database/collection namespace across services creates the *shared database anti-pattern* and weakens service boundaries. Likewise, exposing internal services directly to UI apps couples clients to internal schemas and auth policies.
+Sharing a single database schema/namespace across services creates the *shared database anti-pattern* and weakens service boundaries. Likewise, exposing internal services directly to UI apps couples clients to internal schemas and auth policies.
 
 ## Decision
 
-1. **Logical Database-per-Service (on shared local MongoDB container):** Each stateful service owns an exclusive logical MongoDB database:
+1. **Logical Database-per-Service (polyglot per `ADR-0005`):** Each stateful service owns an exclusive logical database (PostgreSQL 17 for financial core; MongoDB 8.0 for flexible documents):
    - `ledger-api` → `ledger_db`
    - `payment-orchestrator` → `payments_db`
    - `reconciliation-worker` → `reconciliation_db`
@@ -36,8 +36,8 @@ Sharing a single MongoDB database/collection namespace across services creates t
 
 | Alternative | Pros | Cons | Reason Rejected |
 | :--- | :--- | :--- | :--- |
-| Dedicated MongoDB container per service | Strict physical isolation. | Heavy local RAM/CPU overhead (5 Mongo instances on a laptop). | Overkill for local lab hardware; logical DBs preserve boundaries cheaply. |
-| Single shared MongoDB database | Simplest connection string. | Cross-service coupling; violates Hexagonal and DDD boundaries. | Shared database anti-pattern. |
+| Dedicated DB container per service | Strict physical isolation. | Heavy local RAM/CPU overhead (6+ DB instances on a laptop). | Overkill for local lab hardware; logical DBs preserve boundaries cheaply. |
+| Single shared database | Simplest connection string. | Cross-service coupling; violates Hexagonal and DDD boundaries. | Shared database anti-pattern. |
 | Logical DB-per-service + BFF/M2M auth | Clear ownership with light local footprint; realistic edge security. | Discipline needed to enforce no cross-DB queries. | **Chosen option.** |
 
 ## Consequences
@@ -50,8 +50,8 @@ Sharing a single MongoDB database/collection namespace across services creates t
 - Requires separate connection/database configuration per service and HTTP/event contracts for read views.
 
 ### Risks and Mitigations
-- **Risk:** Developer accidentally queries another service's DB on the shared MongoDB instance. **Mitigation:** Enforce per-DB configuration in code review and integration tests (`TD-002` covers adding per-DB credentials outside local dev).
+- **Risk:** Developer accidentally queries another service's DB on a shared local DB container. **Mitigation:** Enforce per-DB configuration in code review and integration tests (`TD-002` covers adding per-DB credentials outside local dev).
 
 ## Review Trigger
 
-Revisit when moving to a shared/staging environment (separate MongoDB users/roles per DB or managed cluster isolation) or hardening Keycloak beyond `start-dev` mode (`TD-002`).
+Revisit when moving to a shared/staging environment (separate DB users/roles per DB or managed cluster isolation) or hardening Keycloak beyond `start-dev` mode (`TD-002`).
