@@ -1,14 +1,12 @@
-# `infra/api-gateway`
+# `infra/api-gateway` (Kong Gateway — DB-less)
 
-Edge **API Gateway** sitting in front of `client-bff` and `backoffice-bff`. **No client traffic reaches BFFs or internal services directly.**
+Edge **Kong Gateway (DB-less declarative mode)** sitting in front of `client-bff` and `backoffice-bff`. No custom gateway application code is required; routes and plugins are declared in [`kong.yml`](kong.yml).
 
-## Planned Responsibilities
+## Configured Plugins & Routes
 
-- **Rate Limiting (backed by Redis):** Enforces per-client / per-IP / per-route quotas (returning `429 Too Many Requests` with `Retry-After` and RFC 9457 `RATE_LIMIT_EXCEEDED`).
-- **Routing:**
-  - `/api/client/*` → `client-bff` (`customer` edge)
-  - `/api/backoffice/*` → `backoffice-bff` (`operator` edge)
-- **Edge Hardening:** Request-size limits, CORS, bounded upstream timeouts, TLS termination (in non-local environments), and `X-Correlation-Id` injection/propagation.
-- **Defense in Depth:** Complements (does not replace) JWT/JWKS validation and role guards inside each NestJS BFF.
-
-> Status: Skeleton only (Milestone 0). Technology choice (e.g., YARP, Kong, Envoy, or NGINX) will be wired into `infra/docker-compose.yml` during Phase 2.
+- **Routes:**
+  - `/api/client/*` → `client-bff` (`http://host.docker.internal:3100`, `60 req/min` Redis-backed rate limit, `1 MB` payload cap)
+  - `/api/backoffice/*` → `backoffice-bff` (`http://host.docker.internal:3200`, `120 req/min` Redis-backed rate limit, `2 MB` payload cap)
+- **Global plugin:** `correlation-id` (`X-Correlation-Id` injected and echoed downstream).
+- **Rate limiting:** Uses `policy: redis` backed by the `redis` container in `infra/docker-compose.yml` (`429 Too Many Requests` + `Retry-After` / rate-limit headers).
+- **Defense in depth:** Kong complements (does not replace) Keycloak JWT/JWKS validation and role guards inside each NestJS BFF.

@@ -39,7 +39,7 @@ Distributed financial systems fail in silent and costly ways: networks partition
 ## 4-Phase Roadmap
 
 - [ ] **Phase 1 — Ledger, invariants, and foundations:** Domain modeling, accounting invariants, chart of accounts, base event contracts, `building-blocks/contracts`, `ledger-api` (double-entry + Outbox), and logical MongoDB DB-per-service setup (`ADR-0001`–`ADR-0003`).
-- [ ] **Phase 2 — Orchestration, idempotency, auth, config, and resilience:** `payment-orchestrator`, **API Gateway** (Redis-backed rate limiting), **Keycloak** realm (`customer`/`operator`/`service`), `auth-api` (profile/audit adapter), `config-api`, `client-bff` & `backoffice-bff` (**NestJS** + Keycloak), persistent `Idempotency Key`, Outbox relay, retry/Circuit Breaker, Kafka DLQ, `mock-provider`, LocalStack init, Elasticsearch/Kibana logging, and **xUnit** + **NBomber** suites.
+- [ ] **Phase 2 — Orchestration, idempotency, auth, config, and resilience:** `payment-orchestrator`, **Kong** API Gateway (DB-less + Redis rate limiting), **Keycloak** realm (`customer`/`operator`/`service`), `auth-api` (profile/audit adapter), `config-api`, `client-bff` & `backoffice-bff` (**NestJS** + Keycloak), persistent `Idempotency Key`, Outbox relay, retry/Circuit Breaker, Kafka DLQ, `mock-provider`, LocalStack init, Elasticsearch/Kibana logging, and **xUnit** + **NBomber** suites.
 - [ ] **Phase 3 — Reconciliation, drift handling, and UIs:** `reconciliation-worker` (worker + read API), discrepancy/drift classification, S3 report archiving, `client-app`, `backoffice-web`, and **Cypress** E2E suites.
 - [ ] **Phase 4 — Architecture Review Board (ARB) simulation, BLUF, and STAR:** Full technical architecture defense, trade-off review, paying down priority tech debt, and executive (BLUF) + impact (STAR) reports.
 
@@ -51,7 +51,7 @@ Distributed financial systems fail in silent and costly ways: networks partition
 - **Storage:** MongoDB (document store / append-only ledger)
 - **Cache & Locks / Fast Idempotency:** Redis
 - **Messaging:** Apache Kafka (KRaft mode)
-- **Edge & Rate Limiting:** API Gateway (`infra/api-gateway`, Redis-backed `429` rate limiting) in front of split BFFs
+- **Edge & Rate Limiting:** Kong 3.9 Gateway (`infra/api-gateway/kong.yml`, DB-less + Redis-backed `429` rate limiting) in front of split BFFs
 - **Identity & Access:** Keycloak 26 (OAuth2/OIDC — PKCE for UIs, dedicated Client Credentials for M2M)
 - **Observability:** Elasticsearch + Kibana (`observability` profile in Docker Compose)
 - **Cloud Emulation:** AWS LocalStack (S3, SQS, SNS, Secrets Manager)

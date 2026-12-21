@@ -21,7 +21,7 @@ Sharing a single MongoDB database/collection namespace across services creates t
    Cross-service reads/writes directly against another service's database are **prohibited**. All cross-service access goes through HTTP APIs or Kafka events.
 2. **Edge BFF + Centralized Keycloak OAuth2/OIDC Auth with Local Token Caching:**
    - **Keycloak** (realm `fintech-core-lab`, `infra/keycloak/realm-export.json`) is the single authentication source for both human accounts (`customer` / `operator` via Authorization Code + PKCE) and M2M `service` accounts (Client Credentials flow).
-   - **API Gateway → Split Edge BFFs:** All external traffic from `client-app` and `backoffice-web` must pass through the **`api-gateway`** (`infra/api-gateway`), which enforces **Redis-backed rate limiting** (`429 Too Many Requests` + `Retry-After`), request-size limits, CORS, and `X-Correlation-Id` propagation before routing to:
+   - **API Gateway (Kong DB-less) → Split Edge BFFs:** All external traffic from `client-app` and `backoffice-web` must pass through **Kong 3.9** (`infra/api-gateway/kong.yml`), which enforces **Redis-backed rate limiting** (`429 Too Many Requests` + `Retry-After`), request-size limits, and `X-Correlation-Id` propagation before routing to:
      - `client-bff` (**NestJS**, `customer` role only) for `client-app`;
      - `backoffice-bff` (**NestJS**, `operator` role only) for `backoffice-web`.
      Each BFF validates JWTs via locally cached **JWKS** and holds **only** the least-privilege M2M scopes for its audience — eliminating confused-deputy risk between customer and operator APIs.
