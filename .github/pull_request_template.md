@@ -11,6 +11,7 @@ Describe what changed and why (keep scope focused on a single concern).
 ## Verification & Evidence
 
 - [ ] `scripts/validate-docs.ps1` or `scripts/validate-docs.sh` passes
+- [ ] Corresponding directory `README.md` updated *(when adding new docs under `docs/`)*
 - [ ] Co-located unit tests (`<module>/tests/unit/`) pass *(when code changed)*
 - [ ] Integration / E2E / load tests executed *(list command & result, or `N/A`)*
 
