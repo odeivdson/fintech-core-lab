@@ -18,8 +18,9 @@ C4Container
         Container(orchestrator, "payment-orchestrator", ".NET 10 Web API / Worker", "Orchestrates transfer lifecycle, idempotency, Outbox relay, retries, and ambiguous states.")
         Container(ledger, "ledger-api", ".NET 10 Web API", "Guardian of the immutable append-only double-entry ledger and compensating reversals.")
         Container(reconciler, "reconciliation-worker", ".NET 10 Worker + Read API", "Reconciles pending transfers, detects drift, and exposes read-only reconciliation views for backoffice-bff.")
+        Container(notifier, "notification-worker", ".NET 10 Worker", "Consumes domain events and dispatches idempotent outbound notifications via LocalStack SNS/SQS.")
 
-        ContainerDb(mongo, "MongoDB (Logical DB-per-Service)", "ledger_db · payments_db · auth_db · config_db · reconciliation_db", "Isolated logical databases per service on a shared local MongoDB instance (ADR-0003).")
+        ContainerDb(mongo, "MongoDB (Logical DB-per-Service)", "ledger_db · payments_db · auth_db · config_db · reconciliation_db · notifications_db", "Isolated logical databases per service on a shared local MongoDB instance (ADR-0003).")
         ContainerDb(redis, "Redis", "Cache / Locks", "Fast Idempotency Key lookup, config cache, and token revocation cache.")
         ContainerQueue(kafka, "Apache Kafka (KRaft)", "Event Streaming + DLQ", "Domain event backbone and dead-letter topics (ADR-0002).")
         Container(localstack, "AWS LocalStack", "S3 · Secrets · SNS/SQS", "Report archiving (S3), dev secrets, and outbound edge notifications (ADR-0002).")
@@ -67,6 +68,13 @@ C4Container
     Rel(reconciler, ledger, "Queries entries and triggers compensation if needed", "HTTP/JSON")
     Rel(reconciler, mongo, "Records reconciliation result & drift (reconciliation_db)", "Mongo Driver")
     Rel(reconciler, localstack, "Archives reconciliation reports", "AWS SDK (S3)")
+
+    Rel(notifier, keycloak, "Caches M2M token in memory (short refresh)", "OAuth2 Client Credentials")
+    Rel(notifier, kafka, "Consumes transfer.events", "Kafka Protocol")
+    Rel(notifier, auth, "Resolves contact destination at dispatch (profiles:read)", "HTTP/JSON")
+    Rel(notifier, mongo, "Deduplicates deliveries (notifications_db)", "Mongo Driver")
+    Rel(notifier, localstack, "Publishes edge notifications", "AWS SDK (SNS/SQS)")
+    Rel(notifier, kibana, "Ships structured JSON logs (no PII)", "HTTP / Log Shipper")
 
     Rel(config, mongo, "Persists versioned parameters (config_db)", "Mongo Driver")
     Rel(config, redis, "Caches active config", "RESP")

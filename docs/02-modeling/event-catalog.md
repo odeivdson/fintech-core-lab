@@ -6,7 +6,7 @@ All asynchronous domain events flow through **Apache Kafka (KRaft)** using the v
 
 | Topic | Partition Key | Producer | Consumers | DLQ Topic | Schema | Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `transfer.events` | `transferId` | `payment-orchestrator` (via Outbox) | `reconciliation-worker` | `transfer.events.dlq` | `1.0` | `transfer.initiated`, `transfer.reserved`, `transfer.submitted`, `transfer.settled`, `transfer.failed`, `transfer.reversed`, `transfer.unknown_pending_reconciliation` |
+| `transfer.events` | `transferId` | `payment-orchestrator` (via Outbox) | `reconciliation-worker`, `notification-worker` | `transfer.events.dlq` | `1.0` | `transfer.initiated`, `transfer.reserved`, `transfer.submitted`, `transfer.settled`, `transfer.failed`, `transfer.reversed`, `transfer.unknown_pending_reconciliation` |
 | `ledger.events` | `accountId` / `journalEntryId` | `ledger-api` (via Outbox) | `reconciliation-worker` | `ledger.events.dlq` | `1.0` | `ledger.journal_entry.posted`, `ledger.journal_entry.reversed` |
 | `config.events` | `parameterKey` | `config-api` (via Outbox) | `payment-orchestrator`, `reconciliation-worker` | `config.events.dlq` | `1.0` | `config.parameter.updated` |
 | `auth.audit.events` | `principalId` | `auth-api` | Observability / audit sink (future) | `auth.audit.events.dlq` | `1.0` | `auth.token.issued`, `auth.token.revoked` (never contains raw tokens or secrets) |
