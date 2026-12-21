@@ -1,6 +1,7 @@
 sequenceDiagram
     autonumber
     actor C as Client (client-app)
+    participant G as api-gateway (Rate Limit)
     participant B as client-bff
     participant O as payment-orchestrator
     participant I as Idempotency Store (Redis/Mongo)
@@ -10,13 +11,15 @@ sequenceDiagram
 
     rect rgb(255, 235, 235)
         Note over C,P: Scenario A — WITHOUT Idempotency Key (Double Debit Risk)
-        C->>B: POST /transfers (amount 100)
+        C->>G: POST /transfers (amount 100)
+        G->>B: Forward (within quota)
         B->>O: POST /transfers (amount 100)
         O->>L: Debit source account (100)
         L-->>O: 201 Created (entry-1)
         O->>P: Submit settlement
         P--xO: Network timeout (but provider settled!)
-        C->>B: Retry POST /transfers (amount 100)
+        C->>G: Retry POST /transfers (amount 100)
+        G->>B: Forward (within quota)
         B->>O: Retry POST /transfers (amount 100)
         O->>L: Debit source account AGAIN (100)
         L-->>O: 201 Created (entry-2 - DOUBLE DEBIT!)
@@ -24,7 +27,8 @@ sequenceDiagram
 
     rect rgb(232, 245, 233)
         Note over C,R: Scenario B — WITH Idempotency Key + Async Reconciliation (Retry-Safe)
-        C->>B: POST /transfers (Idempotency-Key: K1, amount 100)
+        C->>G: POST /transfers (Idempotency-Key: K1, amount 100)
+        G->>B: Forward (within quota)
         B->>O: Forward transfer + Idempotency-Key: K1
         O->>I: Reserve K1 (payload hash)
         I-->>O: OK (new operation)
@@ -33,12 +37,14 @@ sequenceDiagram
         O->>P: Submit settlement (K1)
         P--xO: Network timeout
         O->>O: Transition state to UNKNOWN_PENDING_RECONCILIATION
-        C->>B: Retry POST /transfers (Idempotency-Key: K1, amount 100)
+        C->>G: Retry POST /transfers (Idempotency-Key: K1, amount 100)
+        G->>B: Forward (within quota)
         B->>O: Forward retry + Idempotency-Key: K1
         O->>I: Lookup K1
         I-->>O: K1 already exists (same payload)
         O-->>B: 202 Accepted (existing transfer / no duplicate debit)
-        B-->>C: 202 Accepted (pending reconciliation status)
+        B-->>G: 202 Accepted (pending reconciliation status)
+        G-->>C: 202 Accepted (pending reconciliation status)
 
         Note over R,L: Asynchronous Resolution (reconciliation-worker)
         R->>P: Query status for transfer / K1

@@ -8,6 +8,7 @@ C4Container
         Container(clientApp, "client-app", "Web App (TBD)", "Simple, friendly customer dashboard for transfers and balances.")
         Container(backoffice, "backoffice-web", "Web App (TBD)", "Operator console for business parameters, reconciliation, and drift/DLQ monitoring.")
 
+        Container(apiGateway, "api-gateway", "Kong 3.9 (DB-less)", "Enforces Redis-backed rate limiting (429), request limits, correlation-id, and routes traffic to split BFFs.")
         Container(clientBff, "client-bff", "NestJS (TypeScript)", "Customer BFF (customer role only) aggregating payments, ledger reads, and profile.")
         Container(backofficeBff, "backoffice-bff", "NestJS (TypeScript)", "Operator BFF (operator role only) aggregating config, reconciliation, and audit views.")
         Container(keycloak, "Keycloak (OAuth2 / OIDC)", "Identity Provider (v26)", "Issues JWTs for customers, operators (PKCE), and M2M service accounts (Client Credentials).")
