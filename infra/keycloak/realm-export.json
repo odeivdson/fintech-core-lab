@@ -81,6 +81,16 @@
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "defaultClientScopes": ["ledger:read", "ledger:write", "config:read"]
+    },
+    {
+      "clientId": "notification-worker",
+      "name": "Notification Worker (Dedicated Service Account)",
+      "enabled": true,
+      "publicClient": false,
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "defaultClientScopes": ["profiles:read", "config:read"]
     }
   ]
 }

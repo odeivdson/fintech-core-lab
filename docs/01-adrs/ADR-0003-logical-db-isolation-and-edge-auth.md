@@ -18,6 +18,7 @@ Sharing a single MongoDB database/collection namespace across services creates t
    - `reconciliation-worker` → `reconciliation_db`
    - `config-api` → `config_db`
    - `auth-api` → `auth_db`
+   - `notification-worker` → `notifications_db`
    Cross-service reads/writes directly against another service's database are **prohibited**. All cross-service access goes through HTTP APIs or Kafka events.
 2. **Edge BFF + Centralized Keycloak OAuth2/OIDC Auth with Local Token Caching:**
    - **Keycloak** (realm `fintech-core-lab`, `infra/keycloak/realm-export.json`) is the single authentication source for both human accounts (`customer` / `operator` via Authorization Code + PKCE) and M2M `service` accounts (Client Credentials flow).

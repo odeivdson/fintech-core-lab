@@ -40,7 +40,7 @@ Distributed financial systems fail in silent and costly ways: networks partition
 
 - [ ] **Phase 1 — Ledger, invariants, and foundations:** Domain modeling, accounting invariants, chart of accounts, base event contracts, `building-blocks/contracts`, `ledger-api` (double-entry + Outbox), and logical MongoDB DB-per-service setup (`ADR-0001`–`ADR-0003`).
 - [ ] **Phase 2 — Orchestration, idempotency, auth, config, and resilience:** `payment-orchestrator`, **Kong** API Gateway (DB-less + Redis rate limiting), **Keycloak** realm (`customer`/`operator`/`service`), `auth-api` (profile/audit adapter), `config-api`, `client-bff` & `backoffice-bff` (**NestJS** + Keycloak), persistent `Idempotency Key`, Outbox relay, retry/Circuit Breaker, Kafka DLQ, `mock-provider`, LocalStack init, Elasticsearch/Kibana logging, and **xUnit** + **NBomber** suites.
-- [ ] **Phase 3 — Reconciliation, drift handling, and UIs:** `reconciliation-worker` (worker + read API), discrepancy/drift classification, S3 report archiving, `client-app`, `backoffice-web`, and **Cypress** E2E suites.
+- [ ] **Phase 3 — Reconciliation, drift handling, notifications, and UIs:** `reconciliation-worker` (worker + read API), `notification-worker` (Kafka → LocalStack SNS/SQS), discrepancy/drift classification, S3 report archiving, `client-app`, `backoffice-web`, and **Cypress** E2E suites.
 - [ ] **Phase 4 — Architecture Review Board (ARB) simulation, BLUF, and STAR:** Full technical architecture defense, trade-off review, paying down priority tech debt, and executive (BLUF) + impact (STAR) reports.
 
 ---
@@ -93,6 +93,7 @@ fintech-core-lab/
 │   │   ├── client-bff/
 │   │   ├── config-api/
 │   │   ├── ledger-api/
+│   │   ├── notification-worker/
 │   │   ├── payment-orchestrator/
 │   │   └── reconciliation-worker/
 │   └── building-blocks/   # Shared libraries (contracts, idempotency, observability)

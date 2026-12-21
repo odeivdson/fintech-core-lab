@@ -53,6 +53,8 @@ $expectedDirs = @(
     'src/services/config-api/tests/unit'
     'src/services/ledger-api'
     'src/services/ledger-api/tests/unit'
+    'src/services/notification-worker'
+    'src/services/notification-worker/tests/unit'
     'src/services/payment-orchestrator'
     'src/services/payment-orchestrator/tests/unit'
     'src/services/reconciliation-worker'
