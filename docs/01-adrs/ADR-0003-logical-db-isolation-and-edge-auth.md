@@ -19,9 +19,12 @@ Sharing a single MongoDB database/collection namespace across services creates t
    - `config-api` → `config_db`
    - `auth-api` → `auth_db`
    Cross-service reads/writes directly against another service's database are **prohibited**. All cross-service access goes through HTTP APIs or Kafka events.
-2. **Edge BFF + Centralized Keycloak OAuth2/OIDC Auth:**
-   - **Keycloak** (realm `fintech-core-lab`, `infra/keycloak/realm-export.json`) is the Identity Provider for both human accounts (`customer` / `operator` via Authorization Code + PKCE) and M2M `service` accounts (Client Credentials flow).
-   - `client-app` and `backoffice-web` talk **exclusively** to `bff-api` using Keycloak-issued tokens.
+2. **Edge BFF + Centralized Keycloak OAuth2/OIDC Auth with Local Token Caching:**
+   - **Keycloak** (realm `fintech-core-lab`, `infra/keycloak/realm-export.json`) is the single authentication source for both human accounts (`customer` / `operator` via Authorization Code + PKCE) and M2M `service` accounts (Client Credentials flow).
+   - **Client → BFF:** `client-app` and `backoffice-web` authenticate against Keycloak and send the JWT to `bff-api` (**NestJS**), which validates signature/claims/scopes against Keycloak **JWKS** (cached in local memory). UIs never call internal services directly.
+   - **Service → Service (M2M):** Calling services authenticate with Keycloak (Client Credentials) to obtain an access token for downstream services.
+   - **In-memory token caching & short refresh cycle:** Each service caches its own M2M access token in **local memory** (never calling Keycloak per request), uses a single-flight guard against concurrent refresh stampedes, and proactively refreshes before expiry on a short lifetime cycle (e.g., refresh at ~80% of `expires_in` or when remaining TTL is low). On `401`, it performs one forced refresh before failing.
+   - **Trade-off accepted:** Keeping M2M tokens short-lived and in-memory eliminates per-call Keycloak latency and Redis dependency; revocation propagation takes up to the token's short TTL.
    - `auth-api` acts strictly as the **profile & identity-audit adapter** isolating mutable PII in `auth_db` (`INV-10` / `ADR-0004`) — it does **not** reimplement custom password or JWT signing.
 3. **`reconciliation-worker` Read API:** `reconciliation-worker` exposes lightweight read-only HTTP endpoints for reconciliation runs and drift views consumed by `bff-api` (never sharing `reconciliation_db`).
 

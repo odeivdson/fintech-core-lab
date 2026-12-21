@@ -2,6 +2,7 @@
   "realm": "fintech-core-lab",
   "enabled": true,
   "sslRequired": "none",
+  "accessTokenLifespan": 300,
   "roles": {
     "realm": [
       { "name": "customer", "description": "End-user client allowed to initiate transfers and view own balances" },
